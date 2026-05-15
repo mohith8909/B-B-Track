@@ -1,0 +1,132 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "System user profiles",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "email": { "type": "string", "format": "email" },
+        "fullName": { "type": "string" },
+        "role": { "type": "string", "enum": ["admin", "member"] },
+        "initials": { "type": "string" },
+        "department": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "email", "fullName", "role"]
+    },
+    "Campaign": {
+      "title": "Campaign",
+      "description": "Marketing campaign details",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "client": { "type": "string" },
+        "objective": { "type": "string" },
+        "notes": { "type": "string" },
+        "status": { "type": "string", "enum": ["active", "draft", "completed", "on_hold"] },
+        "totalBudget": { "type": "number" },
+        "spent": { "type": "number" },
+        "currency": { "type": "string" },
+        "startDate": { "type": "string", "format": "date" },
+        "endDate": { "type": "string", "format": "date" },
+        "managerId": { "type": "string" },
+        "targetAudience": { "type": "string" },
+        "kpis": { "type": "string" },
+        "region": { "type": "string" },
+        "market": { "type": "string" },
+        "priority": { "type": "string", "enum": ["low", "medium", "high", "urgent"] },
+        "phases": {
+          "type": "array",
+          "items": { 
+            "type": "object",
+            "properties": {
+              "title": { "type": "string" },
+              "startDate": { "type": "string", "format": "date" },
+              "endDate": { "type": "string", "format": "date" },
+              "status": { "type": "string" }
+            }
+          }
+        },
+        "milestones": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "title": { "type": "string" },
+              "date": { "type": "string", "format": "date" },
+              "type": { "type": "string" }
+            }
+          }
+        },
+        "dependencies": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "tags": { 
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "deleted": { "type": "boolean" }
+      },
+      "required": ["id", "name", "status"]
+    },
+    "Deliverable": {
+      "title": "Deliverable",
+      "description": "Campaign assets or tasks",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "campaignId": { "type": "string" },
+        "title": { "type": "string" },
+        "channel": { "type": "string" },
+        "status": { "type": "string" },
+        "approvalStatus": { "type": "string", "enum": ["pending", "approved", "rejected"] },
+        "creativeStatus": { "type": "string", "enum": ["pending", "approved", "rejected"] },
+        "dueDate": { "type": "string", "format": "date" },
+        "assignedTo": { "type": "string" },
+        "creativeUrl": { "type": "string" },
+        "deleted": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "campaignId", "title"]
+    },
+    "Activity": {
+      "title": "Activity",
+      "description": "Log of actions performed in the system",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "type": { "type": "string" },
+        "deliverableId": { "type": "string" },
+        "campaignId": { "type": "string" },
+        "actorId": { "type": "string" },
+        "content": { "type": "string" },
+        "timestamp": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "type", "timestamp"]
+    }
+  },
+  "firestore": {
+    "users": {
+      "schema": "User",
+      "description": "User profiles and settings"
+    },
+    "campaigns": {
+      "schema": "Campaign",
+      "description": "Root collection for campaigns"
+    },
+    "deliverables": {
+      "schema": "Deliverable",
+      "description": "Root collection for all deliverables (relational by campaignId)"
+    },
+    "activities": {
+      "schema": "Activity",
+      "description": "System activity logs"
+    }
+  }
+}

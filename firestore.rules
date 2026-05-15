@@ -1,0 +1,180 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // -------------------------------------------------------------------------
+    // GLOBALS (The "Master Gate" Primitives)
+    // -------------------------------------------------------------------------
+    
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isAuth() {
+      return request.auth != null;
+    }
+
+    function isSignedIn() {
+      // Mandate verified email for general operations
+      return isAuth() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    /**
+     * Check if user is an admin.
+     * Uses a trusted document in the 'users' collection.
+     */
+    function isAdmin() {
+      return isSignedIn() && 
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin';
+    }
+
+    /**
+     * Check if the user is the bootstrapped super admin.
+     */
+    function isSuperAdmin() {
+      return isAuth() && request.auth.token.email == 'mohith9363@gmail.com';
+    }
+
+    // -------------------------------------------------------------------------
+    // USERS
+    // -------------------------------------------------------------------------
+    
+    function isValidUser(data) {
+      return data.keys().hasAll(['id', 'email', 'fullName', 'role']) &&
+             data.keys().size() <= 12 &&
+             data.id is string && data.id.size() <= 128 &&
+             data.email is string && data.email.size() <= 100 &&
+             data.fullName is string && data.fullName.size() <= 100 &&
+             data.role in ['admin', 'member'] &&
+             (data.createdAt == null || data.createdAt is string);
+    }
+
+    match /users/{userId} {
+      // Allow authenticated users to list users for dropdowns (manager/assignee)
+      allow list: if isAuth();
+      // Any signed in user can fetch a profile (to see avatars etc)
+      allow get: if isAuth(); 
+      
+      allow create: if isAuth() && 
+                      request.auth.uid == userId && 
+                      isValidUser(incoming()) && 
+                      // Only super admin can create first admin, others default to member
+                      (isSuperAdmin() ? true : incoming().role == 'member');
+                      
+      allow update: if isAuth() && 
+                      (request.auth.uid == userId || isAdmin() || isSuperAdmin()) && 
+                      isValidUser(incoming()) &&
+                      // Prevent non-admins from promoting themselves
+                      ((isAdmin() || isSuperAdmin()) || (incoming().role == existing().role)) &&
+                      // Immutable fields
+                      incoming().id == existing().id &&
+                      incoming().email == existing().email;
+    }
+
+    // -------------------------------------------------------------------------
+    // CAMPAIGNS
+    // -------------------------------------------------------------------------
+    
+    function isValidCampaign(data) {
+      return data.keys().hasAll(['id', 'name', 'status']) &&
+             data.keys().size() <= 35 &&
+             data.id is string && data.id.size() <= 128 &&
+             data.name is string && data.name.size() <= 200 &&
+             data.status in ['active', 'draft', 'completed', 'on_hold'] &&
+             (data.managerId == null || (data.managerId is string && data.managerId.size() <= 128)) &&
+             (data.totalBudget == null || data.totalBudget is number) &&
+             (data.spent == null || data.spent is number) &&
+             (data.notes == null || data.notes is string) &&
+             (data.objective == null || data.objective is string) &&
+             (data.deleted == null || data.deleted is bool) &&
+             (data.deletedAt == null || data.deletedAt is string) &&
+             (data.createdAt == null || data.createdAt is string) &&
+             (data.updatedAt == null || data.updatedAt is string);
+    }
+
+    match /campaigns/{campaignId} {
+      allow read: if isAuth();
+      
+      allow create: if isSignedIn() && 
+                      isValidId(campaignId) && 
+                      isValidCampaign(incoming()) &&
+                      incoming().id == campaignId;
+                      
+      allow update: if isSignedIn() && 
+                      isValidCampaign(incoming()) && 
+                      // Identity Integrity
+                      incoming().id == existing().id &&
+                      // Temporal Integrity
+                      incoming().createdAt == existing().createdAt;
+                      
+      allow delete: if isAdmin() || isSuperAdmin();
+    }
+
+    // -------------------------------------------------------------------------
+    // DELIVERABLES
+    // -------------------------------------------------------------------------
+
+    function isValidDeliverable(data) {
+      return data.keys().hasAll(['id', 'campaignId', 'title']) &&
+             data.keys().size() <= 25 &&
+             data.id is string && data.id.size() <= 128 &&
+             data.campaignId is string && data.campaignId.size() <= 128 &&
+             data.title is string && data.title.size() <= 512 &&
+             (data.creativeUrl == null || (data.creativeUrl is string && data.creativeUrl.size() <= 850000));
+    }
+
+    match /deliverables/{deliverableId} {
+      allow read: if isAuth();
+      
+      allow create: if isSignedIn() && 
+                      isValidId(deliverableId) && 
+                      isValidDeliverable(incoming()) &&
+                      incoming().id == deliverableId &&
+                      // Relational Sync: Ensure parent campaign exists
+                      exists(/databases/$(database)/documents/campaigns/$(incoming().campaignId));
+                      
+      allow update: if isSignedIn() && 
+                      isValidDeliverable(incoming()) && 
+                      // Resource integrity
+                      incoming().id == existing().id &&
+                      incoming().campaignId == existing().campaignId &&
+                      incoming().createdAt == existing().createdAt;
+                      
+      allow delete: if isAdmin() || isSuperAdmin();
+    }
+
+    // -------------------------------------------------------------------------
+    // ACTIVITIES
+    // -------------------------------------------------------------------------
+
+    function isValidActivity(data) {
+      return data.keys().hasAll(['id', 'type', 'timestamp']) &&
+             data.keys().size() <= 15 &&
+             data.id is string && data.id.size() <= 128 &&
+             data.type is string && data.type.size() <= 100 &&
+             data.timestamp == request.time; // Temporal Integrity: Force server timestamp
+    }
+
+    match /activities/{activityId} {
+      allow read: if isAuth();
+      
+      allow create: if isSignedIn() && 
+                      isValidId(activityId) && 
+                      isValidActivity(incoming()) &&
+                      incoming().id == activityId;
+                      
+      allow update, delete: if false; // Activities are immutable logs
+    }
+  }
+}

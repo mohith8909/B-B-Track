@@ -1,0 +1,121 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // -------------------------------------------------------------------------
+    // GLOBALS (The "Master Gate" Primitives)
+    // -------------------------------------------------------------------------
+    
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && 
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin';
+    }
+
+    // -------------------------------------------------------------------------
+    // USERS
+    // -------------------------------------------------------------------------
+    
+    function isValidUser(data) {
+      return data.keys().hasAll(['id', 'email', 'fullName', 'role']) &&
+             data.keys().size() <= 10 &&
+             data.id is string && data.id.size() <= 128 &&
+             data.email is string && data.email.size() <= 100 &&
+             data.fullName is string && data.fullName.size() <= 100 &&
+             data.role in ['admin', 'member'];
+    }
+
+    match /users/{userId} {
+      allow get: if isSignedIn();
+      allow list: if isAdmin();
+      allow create: if isSignedIn() && 
+                      request.auth.uid == userId && 
+                      isValidUser(incoming()) && 
+                      incoming().role == 'member'; // New users default to member
+      allow update: if isSignedIn() && 
+                      (request.auth.uid == userId || isAdmin()) && 
+                      isValidUser(incoming()) &&
+                      (isAdmin() || (incoming().role == existing().role)); // Non-admins can't change roles
+    }
+
+    // -------------------------------------------------------------------------
+    // CAMPAIGNS
+    // -------------------------------------------------------------------------
+    
+    function isValidCampaign(data) {
+      return data.keys().hasAll(['id', 'name', 'status']) &&
+             data.keys().size() <= 15 &&
+             data.id is string && data.id.size() <= 128 &&
+             data.name is string && data.name.size() <= 100 &&
+             data.status in ['active', 'paused', 'completed'];
+    }
+
+    match /campaigns/{campaignId} {
+      allow read: if isSignedIn();
+      allow create: if isSignedIn() && isValidId(campaignId) && isValidCampaign(incoming());
+      allow update: if isSignedIn() && 
+                      isValidCampaign(incoming()) && 
+                      incoming().createdAt == existing().createdAt;
+      allow delete: if isAdmin();
+    }
+
+    // -------------------------------------------------------------------------
+    // DELIVERABLES
+    // -------------------------------------------------------------------------
+
+    function isValidDeliverable(data) {
+      return data.keys().hasAll(['id', 'campaignId', 'title']) &&
+             data.keys().size() <= 20 &&
+             data.id is string && data.id.size() <= 128 &&
+             data.campaignId is string && data.campaignId.size() <= 128 &&
+             data.title is string && data.title.size() <= 200;
+    }
+
+    match /deliverables/{deliverableId} {
+      allow read: if isSignedIn();
+      allow create: if isSignedIn() && 
+                      isValidId(deliverableId) && 
+                      isValidDeliverable(incoming()) &&
+                      exists(/databases/$(database)/documents/campaigns/$(incoming().campaignId));
+      allow update: if isSignedIn() && 
+                      isValidDeliverable(incoming()) && 
+                      incoming().campaignId == existing().campaignId;
+      allow delete: if isAdmin();
+    }
+
+    // -------------------------------------------------------------------------
+    // ACTIVITIES
+    // -------------------------------------------------------------------------
+
+    function isValidActivity(data) {
+      return data.keys().hasAll(['id', 'type', 'timestamp']) &&
+             data.keys().size() <= 10 &&
+             data.id is string && data.id.size() <= 128 &&
+             data.type is string && data.type.size() <= 50;
+    }
+
+    match /activities/{activityId} {
+      allow read: if isSignedIn();
+      allow create: if isSignedIn() && isValidId(activityId) && isValidActivity(incoming());
+      allow update, delete: if false; // Activities are immutable logs
+    }
+  }
+}
