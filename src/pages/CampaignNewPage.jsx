@@ -90,7 +90,7 @@ export default function CampaignNewPage() {
           <Icon size={24} strokeWidth={2.5} />
         </div>
         <div>
-          <h3 className="text-xs font-black text-slate-900 uppercase tracking-[0.3em] italic font-display">{title}</h3>
+          <h3 className="text-xs font-medium text-slate-900 uppercase tracking-[0.3em] italic font-display">{title}</h3>
           <p className="text-[10px] text-slate-400 font-bold uppercase tracking-widest mt-1 opacity-60">{description}</p>
         </div>
       </div>

@@ -9,6 +9,7 @@ export const useUIStore = create((set) => ({
   toggleSidebar: () => set((state) => ({ isSidebarOpen: !state.isSidebarOpen })),
   setSidebar: (open) => set({ isSidebarOpen: open }),
   toggleDarkMode: () => set((state) => ({ isDarkMode: !state.isDarkMode })),
+  setDarkMode: (isDark) => set({ isDarkMode: isDark }),
   toggleCompactView: () => set((state) => ({ compactView: !state.compactView })),
   setSearchQuery: (query) => set({ searchQuery: query }),
 }));

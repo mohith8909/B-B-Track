@@ -27,7 +27,7 @@ export default function DeliverablesPage() {
   const { deliverables, deleteDeliverable, updateDeliverable } = useDeliverableStore();
   const { campaigns } = useCampaignStore();
   const { user, users } = useAuthStore();
-  const { searchQuery, setSearchQuery } = useUIStore();
+  const { searchQuery, setSearchQuery, isDarkMode } = useUIStore();
   
   const [groupBy, setGroupBy] = useState('channel');
   const [channelFilters, setChannelFilters] = useState([]);
@@ -191,7 +191,7 @@ export default function DeliverablesPage() {
   };
 
   const TableHeader = () => (
-    <thead className="bg-slate-50/80 backdrop-blur-sm border-b border-slate-200">
+    <thead className={cn("backdrop-blur-sm border-b", isDarkMode ? "bg-white/5 border-white/5" : "bg-slate-50/80 border-slate-200")}>
       <tr>
         <th className="px-6 py-4 w-10">
           <div 
@@ -200,14 +200,14 @@ export default function DeliverablesPage() {
               "w-5 h-5 rounded-md border-2 flex items-center justify-center cursor-pointer transition-all",
               selectedDeliverables.length === filteredDeliverables.length && filteredDeliverables.length > 0
                 ? "bg-indigo-600 border-indigo-600 text-white" 
-                : "bg-white border-slate-200"
+                : (isDarkMode ? "bg-transparent border-white/20" : "bg-white border-slate-200")
             )}
           >
             {selectedDeliverables.length === filteredDeliverables.length && filteredDeliverables.length > 0 && <CheckCircle2 size={12} strokeWidth={3} />}
           </div>
         </th>
         <th 
-          className="px-6 py-4 text-[9px] font-black text-slate-500 uppercase tracking-[0.2em] cursor-pointer hover:bg-slate-100 transition-colors group"
+          className={cn("px-6 py-4 text-[9px] font-medium uppercase tracking-[0.2em] cursor-pointer transition-colors group", isDarkMode ? "text-app-muted hover:bg-white/5" : "text-slate-500 hover:bg-slate-100")}
           onClick={() => handleSort('title')}
         >
           <div className="flex items-center gap-2">
@@ -219,11 +219,11 @@ export default function DeliverablesPage() {
             )}
           </div>
         </th>
-        <th className="px-6 py-4 text-[9px] font-black text-slate-500 uppercase tracking-[0.2em] text-left">Approvals</th>
-        <th className="px-6 py-4 text-[9px] font-black text-slate-500 uppercase tracking-[0.2em] text-center">Run Time</th>
-        <th className="px-6 py-4 text-[9px] font-black text-slate-500 uppercase tracking-[0.2em] text-center">Owner</th>
+        <th className={cn("px-6 py-4 text-[9px] font-black uppercase tracking-[0.2em] text-left", isDarkMode ? "text-app-muted" : "text-slate-500")}>Approvals</th>
+        <th className={cn("px-6 py-4 text-[9px] font-black uppercase tracking-[0.2em] text-center", isDarkMode ? "text-app-muted" : "text-slate-500")}>Run Time</th>
+        <th className={cn("px-6 py-4 text-[9px] font-black uppercase tracking-[0.2em] text-center", isDarkMode ? "text-app-muted" : "text-slate-500")}>Owner</th>
         <th 
-          className="px-6 py-4 text-[9px] font-black text-slate-500 uppercase tracking-[0.2em] cursor-pointer hover:bg-slate-100 transition-colors group w-32"
+          className={cn("px-6 py-4 text-[9px] font-black uppercase tracking-[0.2em] cursor-pointer transition-colors group w-32", isDarkMode ? "text-app-muted hover:bg-white/5" : "text-slate-500 hover:bg-slate-100")}
           onClick={() => handleSort('dueDate')}
         >
           <div className="flex items-center gap-2">
@@ -236,7 +236,7 @@ export default function DeliverablesPage() {
           </div>
         </th>
         <th 
-          className="px-6 py-4 text-[9px] font-black text-slate-500 uppercase tracking-[0.2em] cursor-pointer hover:bg-slate-100 transition-colors group text-center"
+          className={cn("px-6 py-4 text-[9px] font-black uppercase tracking-[0.2em] cursor-pointer transition-colors group text-center", isDarkMode ? "text-app-muted hover:bg-white/5" : "text-slate-500 hover:bg-slate-100")}
           onClick={() => handleSort('status')}
         >
           <div className="flex items-center justify-center gap-2">
@@ -270,8 +270,9 @@ export default function DeliverablesPage() {
         animate={{ opacity: 1 }}
         exit={{ opacity: 0 }}
         className={cn(
-          "group hover:bg-indigo-50/20 transition-all border-b border-slate-50 last:border-0 relative",
-          selectedDeliverables.includes(d.id) ? "bg-indigo-50/40" : ""
+          "group transition-all border-b last:border-0 relative",
+          isDarkMode ? "hover:bg-white/5 border-white/5" : "hover:bg-indigo-50/20 border-slate-50",
+          selectedDeliverables.includes(d.id) ? (isDarkMode ? "bg-white/10" : "bg-indigo-50/40") : ""
         )}
       >
         <td className="px-4 py-3">
@@ -284,7 +285,7 @@ export default function DeliverablesPage() {
               "w-4 h-4 rounded border-2 flex items-center justify-center cursor-pointer transition-all",
               selectedDeliverables.includes(d.id)
                 ? "bg-indigo-600 border-indigo-600 text-white" 
-                : "bg-white border-slate-200 group-hover:border-slate-300"
+                : (isDarkMode ? "bg-transparent border-white/20 group-hover:border-white/40" : "bg-white border-slate-200 group-hover:border-slate-300")
             )}
           >
             {selectedDeliverables.includes(d.id) && <CheckCircle2 size={10} strokeWidth={3} />}
@@ -294,24 +295,24 @@ export default function DeliverablesPage() {
           <div className="min-w-[240px] flex items-center gap-3">
             {d.creativeUrl ? (
               hasImage ? (
-                <div className="w-8 h-8 rounded border border-slate-200 shrink-0 shadow-sm transition-transform group-hover:scale-105">
+                <div className={cn("w-8 h-8 rounded border shrink-0 shadow-sm transition-transform group-hover:scale-105", isDarkMode ? "border-white/10" : "border-slate-200")}>
                   <img src={d.creativeUrl} alt="" className="w-full h-full object-cover" />
                 </div>
               ) : (
-                <div className="w-8 h-8 rounded bg-slate-50 border border-slate-200 flex items-center justify-center shrink-0 text-slate-400 group-hover:text-indigo-600 transition-colors">
+                <div className={cn("w-8 h-8 rounded flex items-center justify-center shrink-0 transition-colors", isDarkMode ? "bg-white/5 border border-white/10 text-app-muted group-hover:text-white" : "bg-slate-50 border border-slate-200 text-slate-400 group-hover:text-indigo-600")}>
                   <FileText size={14} />
                 </div>
               )
             ) : (
-              <div className="w-8 h-8 rounded bg-slate-50/50 border border-slate-100 border-dashed flex items-center justify-center shrink-0 text-slate-200">
+              <div className={cn("w-8 h-8 rounded border border-dashed flex items-center justify-center shrink-0", isDarkMode ? "bg-white/5 border-white/10 text-white/10" : "bg-slate-50/50 border-slate-100 text-slate-200")}>
                 <ImageIcon size={14} />
               </div>
             )}
             <div>
-              <div className="font-black text-slate-900 group-hover:text-accent transition-colors leading-tight mb-0.5 text-xs uppercase tracking-tighter italic font-display">{d.title}</div>
+              <div className={cn("font-black group-hover:text-accent transition-colors leading-tight mb-0.5 text-xs uppercase tracking-tighter italic font-display", isDarkMode ? "text-white" : "text-slate-900")}>{d.title}</div>
               <div className="flex flex-wrap items-center gap-1.5">
-                <span className="text-[8px] font-bold text-slate-400 uppercase tracking-[0.1em] truncate max-w-[120px]">{campaign?.name}</span>
-                <div className="px-1 py-0.5 bg-slate-50 border border-slate-200 rounded text-[7px] font-black text-slate-500 uppercase tracking-widest">
+                <span className="text-[8px] font-bold text-app-muted uppercase tracking-[0.1em] truncate max-w-[120px]">{campaign?.name}</span>
+                <div className={cn("px-1 py-0.5 border rounded text-[7px] font-black uppercase tracking-widest", isDarkMode ? "bg-white/5 border-white/10 text-app-muted" : "bg-slate-50 border-slate-200 text-slate-500")}>
                   {d.subType?.replace(/_/g, ' ') || d.channel}
                 </div>
               </div>
@@ -326,7 +327,7 @@ export default function DeliverablesPage() {
                 ? "bg-emerald-500 text-white border-emerald-400" 
                 : d.approvalStatus === 'rejected'
                 ? "bg-rose-500 text-white border-rose-400"
-                : "bg-slate-50 text-slate-400 border-slate-200"
+                : (isDarkMode ? "bg-white/5 text-app-muted border-white/10" : "bg-slate-50 text-slate-400 border-slate-200")
             )}>
               {d.approvalStatus === 'approved' ? (
                 <ShieldCheck size={8} />
@@ -343,7 +344,7 @@ export default function DeliverablesPage() {
                 ? "bg-indigo-500 text-white border-indigo-400" 
                 : d.creativeStatus === 'rejected'
                 ? "bg-rose-500 text-white border-rose-400"
-                : "bg-slate-50 text-slate-400 border-slate-200"
+                : (isDarkMode ? "bg-white/5 text-app-muted border-white/10" : "bg-slate-50 text-slate-400 border-slate-200")
             )}>
               {d.creativeStatus === 'approved' ? (
                 <Palette size={8} />
@@ -358,8 +359,8 @@ export default function DeliverablesPage() {
         </td>
         <td className="px-4 py-3 text-center">
           <div className="flex flex-col items-center">
-            <span className="text-[10px] font-black text-slate-900 tabular-nums">{calculateDays(d.startDate, d.dueDate)}d</span>
-            <span className="text-[7px] font-bold text-slate-400 uppercase tracking-widest">Run</span>
+            <span className={cn("text-[10px] font-black tabular-nums", isDarkMode ? "text-white" : "text-slate-900")}>{calculateDays(d.startDate, d.dueDate)}d</span>
+            <span className="text-[7px] font-bold text-app-muted uppercase tracking-widest">Run</span>
           </div>
         </td>
         <td className="px-4 py-3 text-center">
@@ -367,7 +368,7 @@ export default function DeliverablesPage() {
             {owner ? (
               <Avatar initials={owner.initials} size={22} className="ring-1 ring-transparent group-hover/avatar:ring-accent transition-all cursor-pointer" />
             ) : (
-              <div className="w-5 h-5 rounded-full bg-slate-100 border border-slate-200 flex items-center justify-center text-slate-400">
+              <div className={cn("w-5 h-5 rounded-full border flex items-center justify-center text-app-muted", isDarkMode ? "bg-white/5 border-white/10" : "bg-slate-100 border-slate-200")}>
                 <User size={12} />
               </div>
             )}
@@ -375,8 +376,8 @@ export default function DeliverablesPage() {
         </td>
         <td className="px-4 py-3">
           <div className="flex flex-col">
-            <span className="text-[10px] font-black text-slate-700 leading-none mb-0.5 tabular-nums">{formatDate(d.dueDate, 'dd MMM')}</span>
-            <span className="text-[7px] font-bold text-slate-400 uppercase tracking-widest">Deadline</span>
+            <span className={cn("text-[10px] font-black leading-none mb-0.5 tabular-nums", isDarkMode ? "text-white/80" : "text-slate-700")}>{formatDate(d.dueDate, 'dd MMM')}</span>
+            <span className="text-[7px] font-bold text-app-muted uppercase tracking-widest">Deadline</span>
           </div>
         </td>
         <td className="px-4 py-3 text-center">
@@ -388,13 +389,13 @@ export default function DeliverablesPage() {
           <div className="flex items-center justify-end gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity">
              <button 
                onClick={() => setEditingDeliverable(d)}
-               className="p-1.5 text-slate-400 hover:text-accent hover:bg-white rounded transition-all"
+               className={cn("p-1.5 rounded transition-all", isDarkMode ? "text-app-muted hover:text-accent hover:bg-white/5" : "text-slate-400 hover:text-accent hover:bg-white")}
              >
                <Edit3 size={11} />
              </button>
               <button 
                 onClick={() => setConfirmDelete({ isOpen: true, id: d.id, title: d.title })}
-                className="p-1.5 text-slate-400 hover:text-red-500 hover:bg-white rounded transition-all"
+                className={cn("p-1.5 rounded transition-all", isDarkMode ? "text-app-muted hover:text-rose-500 hover:bg-white/5" : "text-slate-400 hover:text-red-500 hover:bg-white")}
               >
                 <Trash2 size={11} />
               </button>
@@ -463,33 +464,33 @@ export default function DeliverablesPage() {
         )}
       </AnimatePresence>
 
-      <header className="flex flex-col md:flex-row md:items-center justify-between gap-4 py-2 border-b border-slate-100 mb-1 px-1">
+      <header className={cn("flex flex-col md:flex-row md:items-center justify-between gap-4 py-2 border-b mb-1 px-1", isDarkMode ? "border-white/5" : "border-slate-100")}>
         <motion.div 
           initial={{ opacity: 0, x: -10 }}
           animate={{ opacity: 1, x: 0 }}
           className="space-y-0.5"
         >
           <div className="flex items-center gap-2">
-            <h1 className="text-lg font-black text-slate-900 tracking-tighter italic font-display uppercase">Deliverables</h1>
-            <div className="px-1.5 py-0.5 bg-emerald-50 text-emerald-600 text-[7px] font-black uppercase tracking-widest rounded leading-none border border-emerald-100">Telemetry Active</div>
+            <h1 className={cn("text-lg font-black tracking-tighter italic font-display uppercase", isDarkMode ? "text-white" : "text-slate-900")}>Deliverables</h1>
+            <div className={cn("px-1.5 py-0.5 text-[7px] font-black uppercase tracking-widest rounded leading-none border", isDarkMode ? "bg-emerald-500/10 text-emerald-400 border-emerald-500/20" : "bg-emerald-50 text-emerald-600 border-emerald-100")}>Telemetry Active</div>
           </div>
-          <p className="text-slate-400 text-[9px] font-medium tracking-tight uppercase">Operational Asset Tracking</p>
+          <p className="text-app-muted text-[9px] font-medium tracking-tight uppercase">Operational Asset Tracking</p>
         </motion.div>
       </header>
 
       {/* Global Deliverables Intelligence */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 px-1 pb-4">
         {[
-          { label: 'Network Assets', value: deliverables.filter(d => !d.deleted).length, sub: 'Total Production', icon: Layers, color: 'text-slate-900', bg: 'bg-slate-50' },
-          { label: 'Audit Queue', value: deliverables.filter(d => !d.deleted && (d.status === 'draft' || d.status === 'in_progress')).length, sub: 'Needs Verification', icon: Clock, color: 'text-amber-600', bg: 'bg-amber-50' },
-          { label: 'Approved Nodes', value: deliverables.filter(d => !d.deleted && d.status === 'approved').length, sub: 'Ready for Deploy', icon: ShieldCheck, color: 'text-emerald-600', bg: 'bg-emerald-50' },
-          { label: 'Risk Factors', value: deliverables.filter(d => !d.deleted && d.creativeStatus === 'rejected').length, sub: 'Manual Review Required', icon: ShieldAlert, color: 'text-rose-600', bg: 'bg-rose-50' },
+          { label: 'Network Assets', value: deliverables.filter(d => !d.deleted).length, sub: 'Total Production', icon: Layers, color: isDarkMode ? 'text-white' : 'text-slate-900', bg: isDarkMode ? 'bg-white/5' : 'bg-slate-50' },
+          { label: 'Audit Queue', value: deliverables.filter(d => !d.deleted && (d.status === 'draft' || d.status === 'in_progress')).length, sub: 'Needs Verification', icon: Clock, color: isDarkMode ? 'text-amber-400' : 'text-amber-600', bg: isDarkMode ? 'bg-amber-500/10' : 'bg-amber-50' },
+          { label: 'Approved Nodes', value: deliverables.filter(d => !d.deleted && d.status === 'approved').length, sub: 'Ready for Deploy', icon: ShieldCheck, color: isDarkMode ? 'text-emerald-400' : 'text-emerald-600', bg: isDarkMode ? 'bg-emerald-500/10' : 'bg-emerald-50' },
+          { label: 'Risk Factors', value: deliverables.filter(d => !d.deleted && d.creativeStatus === 'rejected').length, sub: 'Manual Review Required', icon: ShieldAlert, color: isDarkMode ? 'text-rose-400' : 'text-rose-600', bg: isDarkMode ? 'bg-rose-500/10' : 'bg-rose-50' },
         ].map((stat, i) => (
-          <div key={i} className="bg-white p-3 rounded-xl border border-slate-200 shadow-sm flex items-center justify-between group hover:border-indigo-100 transition-all">
+          <div key={i} className={cn("p-3 rounded-xl border shadow-sm flex items-center justify-between group transition-all", isDarkMode ? "bg-app-card border-app-border hover:border-accent/40" : "bg-white border-slate-200 hover:border-indigo-100")}>
             <div>
-              <h4 className="text-[8px] font-black text-slate-400 uppercase tracking-widest mb-0.5">{stat.label}</h4>
-              <p className="text-xl font-black text-slate-900 leading-none tracking-tighter">{stat.value}</p>
-              <p className="text-[7px] font-bold text-slate-400 uppercase tracking-widest mt-1">{stat.sub}</p>
+              <h4 className="text-[8px] font-black text-app-muted uppercase tracking-widest mb-0.5">{stat.label}</h4>
+              <p className={cn("text-xl font-black leading-none tracking-tighter", isDarkMode ? "text-white" : "text-slate-900")}>{stat.value}</p>
+              <p className="text-[7px] font-bold text-app-muted uppercase tracking-widest mt-1">{stat.sub}</p>
             </div>
             <div className={cn("p-1.5 rounded-lg group-hover:scale-110 transition-transform", stat.bg, stat.color)}>
               <stat.icon size={14} strokeWidth={2.5} />
@@ -498,16 +499,16 @@ export default function DeliverablesPage() {
         ))}
       </div>
 
-      <div className="bg-white/60 backdrop-blur-xl p-2 md:p-3 rounded-xl border border-slate-200/60 shadow-sm space-y-3">
+      <div className={cn("p-2 md:p-3 rounded-xl border shadow-sm space-y-3", isDarkMode ? "bg-white/5 border-white/5 backdrop-blur-xl" : "bg-white/60 border-slate-200/60 backdrop-blur-xl")}>
         {/* Filters Top Row */}
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div className="flex items-center gap-3 flex-1">
              <div className="relative group flex-1 md:flex-none">
-              <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-indigo-500 transition-all" />
+              <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-app-muted group-focus-within:text-indigo-500 transition-all" />
               <input 
                 type="text" 
                 placeholder="Search metrics..."
-                className="bg-slate-50 border border-slate-200 rounded-lg pl-9 pr-3 py-2 text-[11px] font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500/20 focus:bg-white w-full md:w-64 transition-all"
+                className={cn("rounded-lg pl-9 pr-3 py-2 text-[11px] font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500/20 w-full md:w-64 transition-all", isDarkMode ? "bg-white/5 border-white/10 text-white focus:bg-white/10" : "bg-slate-50 border-slate-200 text-slate-900 focus:bg-white")}
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
               />
@@ -519,7 +520,7 @@ export default function DeliverablesPage() {
                 "flex items-center gap-2 px-3 py-2 rounded-lg text-[9px] font-black uppercase tracking-widest transition-all border shadow-sm",
                 showFilters || channelFilters.length > 0 || statusFilters.length > 0 || priorityFilters.length > 0 || campaignFilters.length > 0 || ownerFilters.length > 0
                   ? "bg-indigo-600 text-white border-indigo-500" 
-                  : "bg-white text-slate-600 border-slate-200 hover:bg-slate-50"
+                  : (isDarkMode ? "bg-white/5 text-app-muted border-white/10 hover:bg-white/10" : "bg-white text-slate-600 border-slate-200 hover:bg-slate-50")
               )}
             >
               <Filter size={12} strokeWidth={3} />
@@ -531,7 +532,7 @@ export default function DeliverablesPage() {
               )}
             </button>
             
-            <div className="h-8 w-px bg-slate-200 mx-1 hidden md:block" />
+            <div className={cn("h-8 w-px mx-1 hidden md:block", isDarkMode ? "bg-white/5" : "bg-slate-200")} />
 
             {viewMode === 'grid' && (
               <button 
@@ -539,8 +540,8 @@ export default function DeliverablesPage() {
                 className={cn(
                   "flex items-center gap-2 px-4 py-2.5 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all border shadow-sm",
                   selectedDeliverables.length > 0 && selectedDeliverables.length === filteredDeliverables.length
-                    ? "bg-slate-900 text-white border-slate-900"
-                    : "bg-white text-slate-600 border-slate-200 hover:bg-slate-50"
+                    ? (isDarkMode ? "bg-white text-black border-white" : "bg-slate-900 text-white border-slate-900")
+                    : (isDarkMode ? "bg-white/5 text-app-muted border-white/10 hover:bg-white/10" : "bg-white text-slate-600 border-slate-200 hover:bg-slate-50")
                 )}
               >
                 <CheckSquare size={14} strokeWidth={3} />
@@ -548,15 +549,15 @@ export default function DeliverablesPage() {
               </button>
             )}
             
-            <div className="flex items-center bg-slate-100 p-1.5 rounded-2xl border border-slate-200">
+            <div className={cn("flex items-center p-1.5 rounded-2xl border", isDarkMode ? "bg-white/5 border-white/5" : "bg-slate-100 border-slate-200")}>
               <button 
                 onClick={() => setGroupBy('channel')}
                 title="Group by Channel"
                 className={cn(
                   "flex items-center gap-2 px-3 py-1.5 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all",
                   groupBy === 'channel' 
-                    ? "bg-white text-indigo-600 shadow-lg shadow-indigo-500/5 border border-slate-200" 
-                    : "text-slate-400 hover:text-slate-600"
+                    ? (isDarkMode ? "bg-white text-black shadow-lg shadow-white/10" : "bg-white text-indigo-600 shadow-lg shadow-indigo-500/5 border border-slate-200") 
+                    : "text-app-muted hover:text-app-text"
                 )}
               >
                 <GroupIcon size={14} strokeWidth={3} />
@@ -568,8 +569,8 @@ export default function DeliverablesPage() {
                 className={cn(
                   "flex items-center gap-2 px-3 py-1.5 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all",
                   groupBy === 'campaign' 
-                    ? "bg-white text-indigo-600 shadow-lg shadow-indigo-500/5 border border-slate-200" 
-                    : "text-slate-400 hover:text-slate-600"
+                    ? (isDarkMode ? "bg-white text-black shadow-lg shadow-white/10" : "bg-white text-indigo-600 shadow-lg shadow-indigo-500/5 border border-slate-200") 
+                    : "text-app-muted hover:text-app-text"
                 )}
               >
                 <Layers size={14} strokeWidth={3} />
@@ -581,8 +582,8 @@ export default function DeliverablesPage() {
                 className={cn(
                   "flex items-center gap-2 px-3 py-1.5 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all",
                   groupBy === 'none' 
-                    ? "bg-white text-indigo-600 shadow-lg shadow-indigo-500/5 border border-slate-200" 
-                    : "text-slate-400 hover:text-slate-600"
+                    ? (isDarkMode ? "bg-white text-black shadow-lg shadow-white/10" : "bg-white text-indigo-600 shadow-lg shadow-indigo-500/5 border border-slate-200") 
+                    : "text-app-muted hover:text-app-text"
                 )}
               >
                 <TableIcon size={14} strokeWidth={3} />
@@ -592,16 +593,16 @@ export default function DeliverablesPage() {
           </div>
 
           <div className="flex gap-3 items-center overflow-x-auto scrollbar-hide shrink-0">
-            <div className="flex items-center bg-slate-100/50 p-1 rounded-xl border border-slate-200/50">
+            <div className={cn("flex items-center p-1 rounded-xl border", isDarkMode ? "bg-white/5 border-white/5" : "bg-slate-100/50 border-slate-200/50")}>
               <button 
                 onClick={() => setViewMode('list')}
-                className={cn("p-2 rounded-lg transition-all", viewMode === 'list' ? "bg-white text-slate-900 shadow-sm border border-slate-200/50" : "text-slate-400 hover:text-slate-600")}
+                className={cn("p-2 rounded-lg transition-all", viewMode === 'list' ? (isDarkMode ? "bg-white text-black shadow-sm" : "bg-white text-slate-900 shadow-sm border border-slate-200/50") : "text-app-muted hover:text-app-text")}
               >
                 <ListIcon size={17} strokeWidth={2.5} />
               </button>
               <button 
                 onClick={() => setViewMode('grid')}
-                className={cn("p-2 rounded-lg transition-all", viewMode === 'grid' ? "bg-white text-slate-900 shadow-sm border border-slate-200/50" : "text-slate-400 hover:text-slate-600")}
+                className={cn("p-2 rounded-lg transition-all", viewMode === 'grid' ? (isDarkMode ? "bg-white text-black shadow-sm" : "bg-white text-slate-900 shadow-sm border border-slate-200/50") : "text-app-muted hover:text-app-text")}
               >
                 <Grid size={17} strokeWidth={2.5} />
               </button>
@@ -618,13 +619,13 @@ export default function DeliverablesPage() {
               exit={{ height: 0, opacity: 0 }}
               className="overflow-hidden"
             >
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 pt-4 border-t border-slate-100">
+              <div className={cn("grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 pt-4 border-t", isDarkMode ? "border-white/5" : "border-slate-100")}>
                 <div className="space-y-2">
-                  <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest pl-1">Parent Campaign</label>
+                  <label className="text-[9px] font-black text-app-muted uppercase tracking-widest pl-1">Parent Campaign</label>
                   <select 
                     value={campaignFilters[0] || 'all'} 
                     onChange={(e) => toggleFilter('campaign', e.target.value)}
-                    className="text-[10px] font-black uppercase tracking-widest bg-white border border-slate-200 rounded-xl px-4 py-2.5 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 transition-all w-full shadow-sm appearance-none cursor-pointer"
+                    className={cn("text-[10px] font-black uppercase tracking-widest rounded-xl px-4 py-2.5 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 transition-all w-full shadow-sm appearance-none cursor-pointer", isDarkMode ? "bg-white/5 border-white/10 text-white" : "bg-white border-slate-200 text-slate-900")}
                   >
                     <option value="all">All Campaigns</option>
                     {campaigns.map(c => (
@@ -634,11 +635,11 @@ export default function DeliverablesPage() {
                 </div>
 
                 <div className="space-y-2">
-                  <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest pl-1">Distribution Channel</label>
+                  <label className="text-[9px] font-black text-app-muted uppercase tracking-widest pl-1">Distribution Channel</label>
                   <select 
                     value={channelFilters[0] || 'all'} 
                     onChange={(e) => toggleFilter('channel', e.target.value)}
-                    className="text-[10px] font-black uppercase tracking-widest bg-white border border-slate-200 rounded-xl px-4 py-2.5 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 transition-all w-full shadow-sm appearance-none cursor-pointer"
+                    className={cn("text-[10px] font-black uppercase tracking-widest rounded-xl px-4 py-2.5 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 transition-all w-full shadow-sm appearance-none cursor-pointer", isDarkMode ? "bg-white/5 border-white/10 text-white" : "bg-white border-slate-200 text-slate-900")}
                   >
                     <option value="all">All Channels</option>
                     {Object.entries(CHANNEL_CONFIG).map(([id, cfg]) => (
@@ -648,11 +649,11 @@ export default function DeliverablesPage() {
                 </div>
                 
                 <div className="space-y-2">
-                  <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest pl-1">Lifecycle Status</label>
+                  <label className="text-[9px] font-black text-app-muted uppercase tracking-widest pl-1">Lifecycle Status</label>
                   <select 
                     value={statusFilters[0] || 'all'} 
                     onChange={(e) => toggleFilter('status', e.target.value)}
-                    className="text-[10px] font-black uppercase tracking-widest bg-white border border-slate-200 rounded-xl px-4 py-2.5 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 transition-all w-full shadow-sm appearance-none cursor-pointer"
+                    className={cn("text-[10px] font-black uppercase tracking-widest rounded-xl px-4 py-2.5 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 transition-all w-full shadow-sm appearance-none cursor-pointer", isDarkMode ? "bg-white/5 border-white/10 text-white" : "bg-white border-slate-200 text-slate-900")}
                   >
                     <option value="all">All Statuses</option>
                     {Object.entries(STATUS_CONFIG).map(([id, cfg]) => (
@@ -662,11 +663,11 @@ export default function DeliverablesPage() {
                 </div>
 
                 <div className="space-y-2">
-                  <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest pl-1">Priority Hierarchy</label>
+                  <label className="text-[9px] font-black text-app-muted uppercase tracking-widest pl-1">Priority Hierarchy</label>
                   <select 
                     value={priorityFilters[0] || 'all'} 
                     onChange={(e) => toggleFilter('priority', e.target.value)}
-                    className="text-[10px] font-black uppercase tracking-widest bg-white border border-slate-200 rounded-xl px-4 py-2.5 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 transition-all w-full shadow-sm appearance-none cursor-pointer"
+                    className={cn("text-[10px] font-black uppercase tracking-widest rounded-xl px-4 py-2.5 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 transition-all w-full shadow-sm appearance-none cursor-pointer", isDarkMode ? "bg-white/5 border-white/10 text-white" : "bg-white border-slate-200 text-slate-900")}
                   >
                     <option value="all">All Priorities</option>
                     {Object.entries(PRIORITY_CONFIG).map(([id, cfg]) => (
@@ -676,11 +677,11 @@ export default function DeliverablesPage() {
                 </div>
 
                 <div className="space-y-2">
-                  <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest pl-1">Asset Owner</label>
+                  <label className="text-[9px] font-black text-app-muted uppercase tracking-widest pl-1">Asset Owner</label>
                   <select 
                     value={ownerFilters[0] || 'all'} 
                     onChange={(e) => toggleFilter('owner', e.target.value)}
-                    className="text-[10px] font-black uppercase tracking-widest bg-white border border-slate-200 rounded-xl px-4 py-2.5 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 transition-all w-full shadow-sm appearance-none cursor-pointer"
+                    className={cn("text-[10px] font-black uppercase tracking-widest rounded-xl px-4 py-2.5 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 transition-all w-full shadow-sm appearance-none cursor-pointer", isDarkMode ? "bg-white/5 border-white/10 text-white" : "bg-white border-slate-200 text-slate-900")}
                   >
                     <option value="all">All Assignees</option>
                     {users.map(u => (
@@ -695,54 +696,54 @@ export default function DeliverablesPage() {
 
         {/* Active Filters Bar */}
         {(channelFilters.length > 0 || statusFilters.length > 0 || campaignFilters.length > 0 || ownerFilters.length > 0 || searchQuery) && (
-          <div className="flex flex-wrap items-center gap-2 pt-4 border-t border-slate-100">
-            <span className="text-[9px] font-black text-slate-400 uppercase tracking-widest mr-2">Active:</span>
+          <div className={cn("flex flex-wrap items-center gap-2 pt-4 border-t", isDarkMode ? "border-white/5" : "border-slate-100")}>
+            <span className="text-[9px] font-black text-app-muted uppercase tracking-widest mr-2">Active:</span>
             
             {searchQuery && (
-              <div className="flex items-center gap-2 px-3 py-1 bg-indigo-50 text-indigo-600 rounded-lg border border-indigo-100 text-[10px] font-bold">
+              <div className={cn("flex items-center gap-2 px-3 py-1 rounded-lg border text-[10px] font-bold", isDarkMode ? "bg-indigo-500/10 text-indigo-400 border-indigo-500/20" : "bg-indigo-50 text-indigo-600 border-indigo-100")}>
                  <Search size={10} /> {searchQuery}
-                 <button onClick={() => setSearchQuery('')} className="hover:text-indigo-800"><XCircle size={12} /></button>
+                 <button onClick={() => setSearchQuery('')} className="hover:opacity-70"><XCircle size={12} /></button>
               </div>
             )}
 
             {channelFilters.map(cf => (
-              <div key={cf} className="flex items-center gap-2 px-3 py-1 bg-slate-50 text-slate-600 rounded-lg border border-slate-200 text-[10px] font-bold">
+              <div key={cf} className={cn("flex items-center gap-2 px-3 py-1 rounded-lg border text-[10px] font-bold", isDarkMode ? "bg-white/5 text-app-text border-white/10" : "bg-slate-50 text-slate-600 border-slate-200")}>
                  {CHANNEL_CONFIG[cf]?.label}
-                 <button onClick={() => toggleFilter('channel', cf)} className="hover:text-slate-900"><XCircle size={12} /></button>
+                 <button onClick={() => toggleFilter('channel', cf)} className="hover:opacity-70"><XCircle size={12} /></button>
               </div>
             ))}
 
             {statusFilters.map(sf => (
-              <div key={sf} className="flex items-center gap-2 px-3 py-1 bg-slate-50 text-slate-600 rounded-lg border border-slate-200 text-[10px] font-bold">
+              <div key={sf} className={cn("flex items-center gap-2 px-3 py-1 rounded-lg border text-[10px] font-bold", isDarkMode ? "bg-white/5 text-app-text border-white/10" : "bg-slate-50 text-slate-600 border-slate-200")}>
                  {STATUS_CONFIG[sf]?.label}
-                 <button onClick={() => toggleFilter('status', sf)} className="hover:text-slate-900"><XCircle size={12} /></button>
+                 <button onClick={() => toggleFilter('status', sf)} className="hover:opacity-70"><XCircle size={12} /></button>
               </div>
             ))}
 
             {priorityFilters.map(pf => (
-              <div key={pf} className="flex items-center gap-2 px-3 py-1 bg-slate-50 text-slate-600 rounded-lg border border-slate-200 text-[10px] font-bold">
+              <div key={pf} className={cn("flex items-center gap-2 px-3 py-1 rounded-lg border text-[10px] font-bold", isDarkMode ? "bg-white/5 text-app-text border-white/10" : "bg-slate-50 text-slate-600 border-slate-200")}>
                  {PRIORITY_CONFIG[pf]?.label} Priority
-                 <button onClick={() => toggleFilter('priority', pf)} className="hover:text-slate-900"><XCircle size={12} /></button>
+                 <button onClick={() => toggleFilter('priority', pf)} className="hover:opacity-70"><XCircle size={12} /></button>
               </div>
             ))}
 
             {campaignFilters.map(cf => (
-              <div key={cf} className="flex items-center gap-2 px-3 py-1 bg-slate-50 text-slate-600 rounded-lg border border-slate-200 text-[10px] font-bold">
+              <div key={cf} className={cn("flex items-center gap-2 px-3 py-1 rounded-lg border text-[10px] font-bold", isDarkMode ? "bg-white/5 text-app-text border-white/10" : "bg-slate-50 text-slate-600 border-slate-200")}>
                  {campaigns.find(c => c.id === cf)?.name}
-                 <button onClick={() => toggleFilter('campaign', cf)} className="hover:text-slate-900"><XCircle size={12} /></button>
+                 <button onClick={() => toggleFilter('campaign', cf)} className="hover:opacity-70"><XCircle size={12} /></button>
               </div>
             ))}
 
             {ownerFilters.map(of => (
-              <div key={of} className="flex items-center gap-2 px-3 py-1 bg-slate-50 text-slate-600 rounded-lg border border-slate-200 text-[10px] font-bold">
+              <div key={of} className={cn("flex items-center gap-2 px-3 py-1 rounded-lg border text-[10px] font-bold", isDarkMode ? "bg-white/5 text-app-text border-white/10" : "bg-slate-50 text-slate-600 border-slate-200")}>
                  {users.find(u => u.id === of)?.fullName}
-                 <button onClick={() => toggleFilter('owner', of)} className="hover:text-slate-900"><XCircle size={12} /></button>
+                 <button onClick={() => toggleFilter('owner', of)} className="hover:opacity-70"><XCircle size={12} /></button>
               </div>
             ))}
 
             <button 
               onClick={clearAllFilters}
-              className="text-[9px] font-black text-rose-500 uppercase tracking-widest hover:bg-rose-50 px-3 py-1 rounded-lg transition-all ml-auto"
+              className="text-[9px] font-black text-rose-500 uppercase tracking-widest hover:bg-rose-50 dark:hover:bg-rose-500/10 px-3 py-1 rounded-lg transition-all ml-auto"
             >
               Clear All
             </button>
@@ -760,11 +761,11 @@ export default function DeliverablesPage() {
                    initial={{ opacity: 0, scale: 0.98 }}
                    animate={{ opacity: 1, scale: 1 }}
                    transition={{ delay: gIdx * 0.1 }}
-                   className="bg-white rounded-[2.5rem] border border-slate-200/60 overflow-hidden shadow-[0_4px_20px_-4px_rgba(0,0,0,0.05)]"
+                   className={cn("rounded-[2.5rem] border overflow-hidden shadow-[0_4px_20px_-4px_rgba(0,0,0,0.05)]", isDarkMode ? "bg-app-card border-white/5" : "bg-white border-slate-200/60")}
                 >
-                  <div className="bg-slate-50/50 px-8 py-6 border-b border-slate-100 flex items-center justify-between">
+                  <div className={cn("px-8 py-6 border-b flex items-center justify-between", isDarkMode ? "bg-white/[0.02] border-white/5" : "bg-slate-50/50 border-slate-100")}>
                     <div className="flex items-center gap-6">
-                      <div className="w-12 h-12 rounded-[1.25rem] bg-white border border-slate-200 flex items-center justify-center shadow-xl shadow-slate-200/20 group relative overflow-hidden">
+                      <div className={cn("w-12 h-12 rounded-[1.25rem] border flex items-center justify-center shadow-xl group relative overflow-hidden", isDarkMode ? "bg-white/5 border-white/10 shadow-black/20" : "bg-white border-slate-200 shadow-slate-200/20")}>
                         <div className="absolute inset-0 bg-gradient-to-br from-indigo-500/5 to-transparent" />
                         {groupBy === 'channel' ? (
                           <ChannelIcon channel={group.id} size={24} variant="solid" className="relative z-10" />
@@ -776,16 +777,16 @@ export default function DeliverablesPage() {
                         <div className="text-[10px] font-black text-indigo-500 uppercase tracking-[0.25em] mb-1 leading-none">
                           Grouping: {groupBy === 'channel' ? 'Channel Platform' : 'Parent Campaign'}
                         </div>
-                        <h3 className="text-[18px] font-black text-slate-900 uppercase tracking-tight font-display">{group.label}</h3>
+                        <h3 className={cn("text-[18px] font-black uppercase tracking-tight font-display", isDarkMode ? "text-white" : "text-slate-900")}>{group.label}</h3>
                       </div>
                     </div>
                     <div className="flex items-center gap-4">
                        <div className="flex flex-col items-end">
-                          <span className="text-sm font-black text-slate-900 tabular-nums leading-none">{group.items.length}</span>
-                          <span className="text-[9px] font-bold text-slate-400 uppercase tracking-widest mt-1">Metrics</span>
+                          <span className={cn("text-sm font-black tabular-nums leading-none", isDarkMode ? "text-white" : "text-slate-900")}>{group.items.length}</span>
+                          <span className="text-[9px] font-bold text-app-muted uppercase tracking-widest mt-1">Metrics</span>
                        </div>
-                       <div className="w-px h-8 bg-slate-200 shrink-0 mx-2" />
-                       <button className="flex items-center gap-2 text-[10px] font-black text-slate-400 hover:text-indigo-600 uppercase tracking-widest transition-all px-4 py-2 rounded-xl hover:bg-indigo-50 border border-transparent hover:border-indigo-100">
+                       <div className={cn("w-px h-8 shrink-0 mx-2", isDarkMode ? "bg-white/5" : "bg-slate-200")} />
+                       <button className={cn("flex items-center gap-2 text-[10px] font-black uppercase tracking-widest transition-all px-4 py-2 rounded-xl border", isDarkMode ? "text-app-muted hover:text-white hover:bg-white/5 border-transparent hover:border-white/10" : "text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 border-transparent hover:border-indigo-100")}>
                          Export Stack <ChevronDown size={14} strokeWidth={3} />
                        </button>
                     </div>
@@ -819,8 +820,10 @@ export default function DeliverablesPage() {
                     transition={{ delay: index * 0.05 }}
                     onClick={() => setViewingAsset(d)}
                     className={cn(
-                      "group bg-white rounded-[2.5rem] border overflow-hidden shadow-[0_4px_24px_-8px_rgba(0,0,0,0.05)] hover:shadow-[0_40px_80px_-24px_rgba(0,0,0,0.15)] hover:-translate-y-2.5 transition-all duration-700 cursor-pointer flex flex-col h-full relative",
-                      isSelected ? "border-indigo-600 ring-2 ring-indigo-500/10" : "border-slate-200"
+                      "group rounded-[2.5rem] border overflow-hidden hover:shadow-[0_40px_80px_-24px_rgba(0,0,0,0.15)] hover:-translate-y-2.5 transition-all duration-700 cursor-pointer flex flex-col h-full relative",
+                      isSelected 
+                        ? (isDarkMode ? "border-white ring-2 ring-white/10" : "border-indigo-600 ring-2 ring-indigo-500/10") 
+                        : (isDarkMode ? "bg-app-card border-white/5 shadow-black/20" : "bg-white border-slate-200 shadow-[0_4px_24px_-8px_rgba(0,0,0,0.05)]")
                     )}
                   >
                     {/* Selection Checkbox */}
@@ -831,13 +834,13 @@ export default function DeliverablesPage() {
                       }}
                       className={cn(
                         "absolute top-5 left-5 z-30 w-6 h-6 rounded-lg border-2 flex items-center justify-center transition-all",
-                        isSelected ? "bg-indigo-600 border-indigo-600 text-white" : "bg-white/80 border-white/20 backdrop-blur-md opacity-0 group-hover:opacity-100"
+                        isSelected ? "bg-indigo-600 border-indigo-600 text-white" : (isDarkMode ? "bg-black/60 border-white/20 backdrop-blur-md opacity-0 group-hover:opacity-100 text-white" : "bg-white/80 border-white/20 backdrop-blur-md opacity-0 group-hover:opacity-100")
                       )}
                     >
                       {isSelected && <CheckCircle2 size={14} strokeWidth={3} />}
                     </div>
 
-                    <div className="aspect-[4/3] bg-slate-50 relative overflow-hidden flex items-center justify-center">
+                    <div className={cn("aspect-[4/3] relative overflow-hidden flex items-center justify-center", isDarkMode ? "bg-black" : "bg-slate-50")}>
                       {d.creativeUrl ? (
                         hasImage ? (
                           <div className="w-full h-full relative overflow-hidden">
@@ -853,33 +856,30 @@ export default function DeliverablesPage() {
                             />
                           </div>
                         ) : (
-                          <div className="text-slate-400 flex flex-col items-center gap-4 group-hover:scale-110 transition-transform duration-700">
-                             <div className="w-16 h-16 rounded-[24px] bg-white shadow-inner flex items-center justify-center border border-slate-100">
+                          <div className="flex flex-col items-center gap-4 group-hover:scale-110 transition-transform duration-700">
+                             <div className={cn("w-16 h-16 rounded-[24px] shadow-inner flex items-center justify-center border", isDarkMode ? "bg-white/5 border-white/10" : "bg-white border-slate-100")}>
                                 <FileText size={32} strokeWidth={1.5} className="text-indigo-500" />
                              </div>
-                             <span className="text-[10px] font-black uppercase tracking-[0.3em] opacity-80">Document Asset</span>
+                             <span className="text-[10px] font-black uppercase tracking-[0.3em] opacity-80 text-app-muted">Document Asset</span>
                           </div>
                         )
                       ) : (
-                        <div className="text-slate-200 flex flex-col items-center gap-4 group-hover:scale-110 transition-transform duration-700">
-                          <div className="w-16 h-16 rounded-[24px] bg-white shadow-inner flex items-center justify-center border border-slate-100">
-                             <ImageIcon size={32} strokeWidth={1.5} className="text-slate-300" />
-                          </div>
-                          <span className="text-[10px] font-black uppercase tracking-[0.3em] opacity-40">Queueing Visual</span>
+                        <div className="flex flex-col items-center gap-4 group-hover:scale-110 transition-transform duration-700 text-app-muted opacity-20">
+                           <ImageIcon size={48} strokeWidth={1} />
                         </div>
                       )}
                       
                       <div className="absolute top-6 right-6 flex flex-col items-end gap-2.5 z-20">
-                        <div className="px-3.5 py-1.5 bg-white/95 backdrop-blur-xl border border-slate-200 rounded-[14px] text-[9px] font-black text-slate-900 uppercase tracking-widest shadow-xl ring-1 ring-black/[0.03] flex items-center gap-2">
+                        <div className={cn("px-3.5 py-1.5 backdrop-blur-xl border rounded-[14px] text-[9px] font-black uppercase tracking-widest shadow-xl ring-1 ring-black/[0.03] flex items-center gap-2", isDarkMode ? "bg-black/60 border-white/20 text-white" : "bg-white/95 border-slate-200 text-slate-900")}>
                           <ChannelIcon channel={d.channel} size={10} />
                           {CHANNEL_CONFIG[d.channel]?.label || d.channel}
                         </div>
                         {d.priority && (
                           <div className={cn(
                             "px-3.5 py-1.5 backdrop-blur-xl border rounded-[14px] text-[9px] font-black uppercase tracking-widest shadow-xl ring-1 ring-black/[0.03] flex items-center gap-2",
-                            PRIORITY_CONFIG[d.priority]?.bgColor || 'bg-white/95',
-                            PRIORITY_CONFIG[d.priority]?.color || 'text-slate-900',
-                            PRIORITY_CONFIG[d.priority]?.iconColor?.replace('text-', 'border-') || 'border-slate-200'
+                            PRIORITY_CONFIG[d.priority]?.bgColor || (isDarkMode ? 'bg-black/60' : 'bg-white/95'),
+                            PRIORITY_CONFIG[d.priority]?.color || (isDarkMode ? 'text-white' : 'text-slate-900'),
+                            PRIORITY_CONFIG[d.priority]?.iconColor?.replace('text-', 'border-') || (isDarkMode ? 'border-white/20' : 'border-slate-200')
                           )}>
                             <AlertTriangle size={10} />
                             {d.priority}
@@ -897,24 +897,24 @@ export default function DeliverablesPage() {
 
                     <div className="p-6 space-y-5 flex-1 flex flex-col">
                       <div className="flex-1 space-y-1">
-                        <h4 className="font-black text-[14px] text-slate-900 leading-tight tracking-tight group-hover:text-indigo-600 transition-colors line-clamp-2 uppercase">{d.title}</h4>
-                        <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest leading-none line-clamp-1">{campaign?.name}</p>
+                        <h4 className={cn("font-black text-[14px] leading-tight tracking-tight group-hover:text-indigo-600 transition-colors line-clamp-2 uppercase font-display italic", isDarkMode ? "text-white" : "text-slate-900")}>{d.title}</h4>
+                        <p className="text-[10px] font-black text-app-muted uppercase tracking-widest leading-none line-clamp-1">{campaign?.name}</p>
                       </div>
                       
-                      <div className="flex items-center justify-between pt-5 border-t border-slate-50">
+                      <div className={cn("flex items-center justify-between pt-5 border-t", isDarkMode ? "border-white/5" : "border-slate-100")}>
                         <div className="flex items-center gap-2.5">
                           {owner ? (
-                            <Avatar initials={owner.initials} size={24} className="ring-2 ring-white shadow-sm" fullName={owner.fullName} />
+                            <Avatar initials={owner.initials} size={24} className="ring-2 ring-transparent shadow-sm" fullName={owner.fullName} />
                           ) : (
-                            <div className="w-6 h-6 rounded-full bg-slate-100 border border-slate-200 flex items-center justify-center text-slate-400">
+                            <div className={cn("w-6 h-6 rounded-full border flex items-center justify-center text-app-muted", isDarkMode ? "bg-white/5 border-white/10" : "bg-slate-100 border-slate-200")}>
                               <User size={12} />
                             </div>
                           )}
-                          <span className="text-[11px] font-bold text-slate-600 uppercase tracking-wide">{owner?.fullName?.split(' ')[0] || 'Unassigned'}</span>
+                          <span className="text-[11px] font-bold text-app-muted uppercase tracking-wide">{owner?.fullName?.split(' ')[0] || 'Unassigned'}</span>
                         </div>
                         <div className="flex flex-col items-end">
-                           <span className="text-[11px] font-black text-slate-900 tabular-nums bg-slate-50 px-2 rounded-lg py-0.5">{formatDate(d.dueDate, 'dd MMM')}</span>
-                           <span className="text-[8px] font-bold text-slate-300 uppercase tracking-[0.2em] mt-0.5">Deadline</span>
+                           <span className={cn("text-[11px] font-black tabular-nums px-2 rounded-lg py-0.5", isDarkMode ? "bg-white/5 text-white" : "bg-slate-50 text-slate-900")}>{formatDate(d.dueDate, 'dd MMM')}</span>
+                           <span className="text-[8px] font-bold text-app-muted uppercase tracking-[0.2em] mt-0.5">Deadline</span>
                         </div>
                       </div>
                     </div>
@@ -927,22 +927,22 @@ export default function DeliverablesPage() {
           <motion.div 
             initial={{ opacity: 0, scale: 0.98 }}
             animate={{ opacity: 1, scale: 1 }}
-            className="flex flex-col items-center justify-center py-32 text-center card-premium px-10 border-transparent shadow-none bg-white/50 backdrop-blur-sm"
+            className={cn("flex flex-col items-center justify-center py-32 text-center rounded-[3rem] px-10 border-transparent shadow-none", isDarkMode ? "bg-white/5" : "bg-white/50 backdrop-blur-sm")}
           >
-            <div className="w-24 h-24 bg-white rounded-[32px] flex items-center justify-center mb-8 border border-slate-200 shadow-premium -rotate-3">
-              <CheckSquare size={48} className="text-slate-200 stroke-1" />
+            <div className={cn("w-24 h-24 rounded-[32px] flex items-center justify-center mb-8 border shadow-premium -rotate-3", isDarkMode ? "bg-white/5 border-white/10" : "bg-white border-slate-200")}>
+              <CheckSquare size={48} className={cn("stroke-1", isDarkMode ? "text-app-muted/30" : "text-slate-200")} />
             </div>
-            <h3 className="text-2xl font-bold text-slate-900 tracking-tight mb-3">
+            <h3 className={cn("text-2xl font-bold tracking-tight mb-3 font-display italic uppercase", isDarkMode ? "text-white" : "text-slate-900")}>
               {searchQuery ? "Telemetry Empty" : "Assets Offline"}
             </h3>
-            <p className="text-slate-500 text-[15px] max-w-sm mx-auto mb-10 font-medium">
+            <p className={cn("text-[15px] max-w-sm mx-auto mb-10 font-medium", isDarkMode ? "text-app-muted" : "text-slate-500")}>
               {searchQuery 
                 ? `No metrics match "${searchQuery}" in current active deliverables.` 
                 : "Initialize your workflow. Review tracking modules from active campaigns to begin."}
             </p>
             {!searchQuery && (
               <Link to="/campaigns">
-                <button className="btn-primary px-10 h-12 shadow-xl shadow-slate-900/10">Browse Initiatives</button>
+                <button className="btn-primary px-10 h-12 shadow-xl shadow-black/20">Browse Initiatives</button>
               </Link>
             )}
           </motion.div>
@@ -953,17 +953,16 @@ export default function DeliverablesPage() {
         isOpen={!!editingDeliverable}
         onClose={() => setEditingDeliverable(null)}
         title="Override Asset Logic"
-        className="max-w-4xl"
+        className="max-w-5xl bg-transparent shadow-none border-none p-0"
+        hideHeader
       >
-        <div className="max-h-[85vh] overflow-y-auto scrollbar-hide -mx-6 -my-6 p-6">
-          <ManualDeliverableForm 
-            campaign={campaigns.find(c => c.id === editingDeliverable?.campaignId)}
-            onSave={handleDeliverableUpdate}
-            onCancel={() => setEditingDeliverable(null)}
-            initialData={editingDeliverable}
-            deliverables={deliverables}
-          />
-        </div>
+        <ManualDeliverableForm 
+          campaign={campaigns.find(c => c.id === editingDeliverable?.campaignId)}
+          onSave={handleDeliverableUpdate}
+          onCancel={() => setEditingDeliverable(null)}
+          initialData={editingDeliverable}
+          deliverables={deliverables}
+        />
       </Modal>
 
       <ConfirmDialog 

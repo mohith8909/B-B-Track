@@ -53,7 +53,7 @@ export function Modal({ isOpen, onClose, title, children, className, hideHeader 
             {!hideHeader && (
               <div className="px-8 py-6 border-b border-slate-50 flex items-center justify-between bg-white/80 backdrop-blur-md sticky top-0 z-10">
                 <div>
-                  <h3 className="text-xl font-black text-slate-900 tracking-tight leading-none">{title}</h3>
+                  <h3 className="text-xl font-medium text-slate-900 tracking-tight leading-none">{title}</h3>
                   <p className="text-[10px] font-bold text-slate-400 uppercase tracking-[0.2em] mt-1.5">Action Workspace</p>
                 </div>
                 <button 

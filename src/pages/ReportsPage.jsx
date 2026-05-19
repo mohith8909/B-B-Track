@@ -67,7 +67,7 @@ export default function ReportsPage() {
         Status: d.status, 
         Due: d.dueDate 
       }))
-    }, `adtrack-report-${new Date().toISOString().split('T')[0]}`);
+    }, `brandtom-report-${new Date().toISOString().split('T')[0]}`);
     toast.success('Excel report generated');
   };
 
@@ -82,7 +82,7 @@ export default function ReportsPage() {
           <div className="flex items-center gap-4">
             <div className="w-1.5 h-8 bg-indigo-600 rounded-full" />
             <div>
-              <h1 className="text-5xl font-black text-slate-900 tracking-tighter italic font-display uppercase leading-none">Diagnostic Center</h1>
+              <h1 className="text-5xl font-medium text-slate-900 tracking-tighter italic font-display uppercase leading-none">Diagnostic Center</h1>
               <div className="flex items-center gap-3 mt-3">
                 <div className="px-3 py-1 bg-indigo-50 text-indigo-600 text-[8px] font-black uppercase tracking-widest rounded leading-none border border-indigo-100">Analytics & Reports</div>
               </div>

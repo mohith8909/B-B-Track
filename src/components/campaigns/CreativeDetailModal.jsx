@@ -1,12 +1,29 @@
 import { motion, AnimatePresence } from 'motion/react';
-import { X, ExternalLink, Calendar, FileText, BarChart3, Clock, Download, Share2, Info, Maximize2 } from 'lucide-react';
+import { X, ExternalLink, Calendar, FileText, BarChart3, Clock, Download, Share2, Info, Maximize2, ZoomIn, ZoomOut, RefreshCcw } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { StatusPill } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { CHANNEL_CONFIG } from '@/lib/constants';
 import { formatDate } from '@/lib/dateUtils';
+import { useUIStore } from '@/store/uiStore';
+import { TransformWrapper, TransformComponent } from "react-zoom-pan-pinch";
+import { useEffect } from 'react';
 
 export function CreativeDetailModal({ isOpen, onClose, deliverable, campaign }) {
+  const { isDarkMode } = useUIStore();
+
+  useEffect(() => {
+    const handleKeyDown = (e) => {
+      if (e.key === 'Escape') {
+        onClose();
+      }
+    };
+    if (isOpen) {
+      document.addEventListener('keydown', handleKeyDown);
+    }
+    return () => document.removeEventListener('keydown', handleKeyDown);
+  }, [isOpen, onClose]);
+
   if (!deliverable) return null;
 
   const isImage = (url) => {
@@ -20,129 +37,213 @@ export function CreativeDetailModal({ isOpen, onClose, deliverable, campaign }) 
   return (
     <AnimatePresence>
       {isOpen && (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 md:p-8">
+        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 md:p-8 font-sans">
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
+            transition={{ duration: 0.3 }}
             onClick={onClose}
-            className="absolute inset-0 bg-slate-900/90 backdrop-blur-xl"
+            className="absolute inset-0 bg-slate-900/40 backdrop-blur-sm"
           />
           
           <motion.div
-            initial={{ opacity: 0, scale: 0.9, y: 40 }}
+            initial={{ opacity: 0, scale: 0.96, y: 20 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.9, y: 40 }}
-            className="relative w-full max-w-6xl h-full max-h-[85vh] bg-white rounded-[2.5rem] shadow-2xl overflow-hidden flex flex-col md:flex-row"
+            exit={{ opacity: 0, scale: 0.96, y: 20 }}
+            transition={{ type: "spring", damping: 25, stiffness: 300 }}
+            className={cn(
+              "relative w-full max-w-5xl h-full max-h-[85vh] md:max-h-[75vh] rounded-[24px] shadow-premium-xl overflow-hidden flex flex-col md:flex-row border z-10",
+              isDarkMode ? "bg-[#09090b] border-white/10" : "bg-white border-slate-200"
+            )}
           >
-            {/* Close Button - Floating */}
+            {/* Close Button - Integrated */}
             <button 
               onClick={onClose}
-              className="absolute top-6 right-6 z-50 p-2.5 bg-white/10 hover:bg-white/20 backdrop-blur-md rounded-full text-white md:text-slate-400 md:bg-slate-50 md:hover:bg-slate-100 transition-all shadow-xl"
+              className={cn(
+                "absolute top-4 right-4 z-50 p-2 rounded-full transition-all border shadow-sm group active:scale-90",
+                isDarkMode ? "bg-black/50 hover:bg-white/10 text-slate-400 hover:text-white border-white/10 backdrop-blur-md" : "bg-white/80 hover:bg-slate-100 text-slate-500 hover:text-slate-900 border-slate-200 backdrop-blur-md"
+              )}
             >
-              <X size={20} />
+              <X size={16} className="group-hover:rotate-90 transition-transform duration-300" />
             </button>
 
-            {/* Left Column: The Asset */}
-            <div className="flex-1 bg-slate-900 flex items-center justify-center relative group min-h-[300px] md:min-h-0 overflow-hidden">
-               {deliverable.creativeUrl ? (
-                 hasImage ? (
-                   <img 
-                     src={deliverable.creativeUrl} 
-                     alt={deliverable.title} 
-                     className="max-w-full max-h-full object-contain shadow-2xl transition-transform duration-700" 
-                   />
-                 ) : (
-                   <div className="flex flex-col items-center gap-6 text-white/40">
-                      <div className="w-24 h-24 rounded-[2rem] bg-white/5 flex items-center justify-center border border-white/10 backdrop-blur-sm">
-                        <FileText size={48} className="text-white" />
-                      </div>
-                      <div className="text-center space-y-2">
-                        <span className="text-[10px] font-black uppercase tracking-[0.4em] block">Production Document</span>
-                        <p className="text-[9px] font-bold text-white/20 uppercase tracking-widest max-w-[200px]">This asset is a non-visual production file</p>
-                      </div>
-                   </div>
-                 )
-               ) : (
-                 <div className="flex flex-col items-center gap-4 text-slate-700">
-                    <div className="w-20 h-20 rounded-full bg-slate-800 flex items-center justify-center border border-white/5">
-                      <BarChart3 size={32} />
-                    </div>
-                    <span className="text-[10px] font-black uppercase tracking-[0.3em]">No Visual Asset Uploaded</span>
-                 </div>
-               )}
+            <div className={cn(
+              "flex-1 md:flex-[1.5] min-h-[40vh] md:min-h-0 flex items-center justify-center relative group overflow-hidden",
+              isDarkMode ? "bg-[#050505]" : "bg-slate-50/50"
+            )}>
+               {/* Subtle Background Pattern */}
+               <div className="absolute inset-0 overflow-hidden pointer-events-none fade-in">
+                 <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,rgba(99,102,241,0.08)_0%,transparent_70%)]" />
+                 <div className={cn("absolute top-0 left-0 w-full h-full bg-[url('https://transparenttextures.com/patterns/grid-me.png')]", isDarkMode ? "opacity-[0.03]" : "opacity-[0.02]")} />
+               </div>
                
-               {/* Image Actions Overlay */}
-               {deliverable.creativeUrl && (
-                 <div className="absolute bottom-8 left-1/2 -translate-x-1/2 flex items-center gap-3 opacity-0 group-hover:opacity-100 transition-opacity duration-300">
-                    <a 
+               {/* Asset Stage */}
+               <div className="relative z-10 w-full h-full flex items-center justify-center p-6 md:p-10">
+                 {deliverable.creativeUrl ? (
+                   hasImage ? (
+                     <TransformWrapper
+                       initialScale={1}
+                       minScale={0.5}
+                       maxScale={5}
+                       centerOnInit={true}
+                       wheel={{ step: 0.1 }}
+                     >
+                       {({ zoomIn, zoomOut, resetTransform }) => (
+                         <div className="relative w-full h-full flex items-center justify-center flex-col">
+                           <div className="absolute bottom-0 right-0 z-50 flex items-center gap-1 p-1 rounded-xl shadow-lg border backdrop-blur-md bg-white/10 dark:border-white/10 border-slate-200">
+                             <button onClick={() => zoomIn()} className="p-2 hover:bg-white/20 rounded-lg text-slate-700 dark:text-white transition-colors" title="Zoom In"><ZoomIn size={16} /></button>
+                             <div className="w-px h-4 bg-slate-300 dark:bg-white/20" />
+                             <button onClick={() => zoomOut()} className="p-2 hover:bg-white/20 rounded-lg text-slate-700 dark:text-white transition-colors" title="Zoom Out"><ZoomOut size={16} /></button>
+                             <div className="w-px h-4 bg-slate-300 dark:bg-white/20" />
+                             <button onClick={() => resetTransform()} className="p-2 hover:bg-white/20 rounded-lg text-slate-700 dark:text-white transition-colors" title="Reset View"><RefreshCcw size={16} /></button>
+                           </div>
+                           
+                           <motion.div
+                             initial={{ opacity: 0, scale: 0.95 }}
+                             animate={{ opacity: 1, scale: 1 }}
+                             transition={{ delay: 0.1, duration: 0.4 }}
+                             className="w-full h-full flex items-center justify-center cursor-move"
+                           >
+                             <TransformComponent wrapperStyle={{ width: '100%', height: '100%' }} contentStyle={{ width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                               <img 
+                                 src={deliverable.creativeUrl} 
+                                 alt={deliverable.title} 
+                                 className={cn(
+                                   "max-w-full max-h-full object-contain shadow-2xl rounded-lg p-1.5 transition-transform duration-500",
+                                   isDarkMode ? "bg-white/5 border border-white/10" : "bg-white border border-slate-200"
+                                 )} 
+                               />
+                             </TransformComponent>
+                           </motion.div>
+                         </div>
+                       )}
+                     </TransformWrapper>
+                   ) : (
+                     <div className="flex flex-col items-center gap-6">
+                        <motion.div 
+                          className={cn(
+                            "w-24 h-24 rounded-2xl flex items-center justify-center border backdrop-blur-3xl relative",
+                            isDarkMode ? "bg-indigo-500/10 border-indigo-500/20" : "bg-indigo-50 border-indigo-100"
+                          )}
+                        >
+                          <FileText size={40} className={cn("opacity-80", isDarkMode ? "text-indigo-400" : "text-indigo-500")} />
+                        </motion.div>
+                        <span className={cn("text-xs font-semibold uppercase tracking-widest", isDarkMode ? "text-slate-400" : "text-slate-500")}>Binary Object</span>
+                     </div>
+                   )
+                 ) : (
+                   <div className="flex flex-col items-center gap-5">
+                      <BarChart3 size={32} className={cn("opacity-40", isDarkMode ? "text-slate-600" : "text-slate-400")} />
+                      <span className={cn("text-xs font-semibold uppercase tracking-widest", isDarkMode ? "text-slate-600" : "text-slate-400")}>Offline</span>
+                   </div>
+                 )}
+               </div>
+               
+               {/* Controls */}
+               {deliverable.creativeUrl && !hasImage && (
+                 <div className="absolute bottom-6 left-1/2 -translate-x-1/2 z-30">
+                    <motion.a 
+                      whileHover={{ scale: 1.05 }}
+                      whileTap={{ scale: 0.95 }}
                       href={deliverable.creativeUrl} 
                       target="_blank" 
                       rel="noopener noreferrer"
-                      className="px-4 py-2 bg-white/20 backdrop-blur-xl border border-white/20 rounded-xl text-white text-[10px] font-black uppercase tracking-widest flex items-center gap-2 hover:bg-white hover:text-slate-900 transition-all shadow-2xl"
+                      className={cn(
+                        "px-5 py-2.5 rounded-full text-xs font-semibold transition-all flex items-center gap-2 shadow-lg",
+                        isDarkMode ? "bg-white text-black hover:bg-slate-200" : "bg-slate-900 text-white hover:bg-slate-800"
+                      )}
                     >
-                      {hasImage ? <Maximize2 size={14} /> : <ExternalLink size={14} />} 
-                      {hasImage ? 'Full View' : 'Open Link'}
-                    </a>
-                    <button className="px-4 py-2 bg-white/20 backdrop-blur-xl border border-white/20 rounded-xl text-white text-[10px] font-black uppercase tracking-widest flex items-center gap-2 hover:bg-white hover:text-slate-900 transition-all shadow-2xl">
-                      <Download size={14} /> Download
-                    </button>
+                      <ExternalLink size={16} /> Launch Resource
+                    </motion.a>
                  </div>
                )}
             </div>
 
-            {/* Right Column: Metadata & Details */}
-            <div className="w-full md:w-[400px] bg-white flex flex-col h-full border-l border-slate-100">
-               <div className="p-8 space-y-8 flex-1 overflow-y-auto scrollbar-hide">
-                  {/* Header Info */}
-                  <div className="space-y-4">
-                     <div className="flex items-center gap-2">
-                        <StatusPill status={deliverable.status} />
-                        <span className="text-[10px] font-black text-slate-300 uppercase tracking-widest">•</span>
-                        <div className="flex items-center gap-1.5 px-2 py-1 bg-slate-50 rounded-lg border border-slate-100">
-                           <Calendar size={12} className="text-slate-400" />
-                           <span className="text-[9px] font-bold text-slate-500 uppercase tracking-tight">{formatDate(deliverable.dueDate, 'dd MMM yyyy')}</span>
+            {/* Right Column: Information Flow */}
+            <div className={cn(
+              "w-full md:w-[340px] flex flex-col overflow-hidden shrink-0 border-t md:border-t-0 md:border-l relative transition-colors",
+              isDarkMode ? "bg-[#09090b] border-white/5" : "bg-white border-slate-100"
+            )}>
+               <div className="px-6 py-6 pb-4 shrink-0">
+                  <div className="flex items-center justify-between mb-3">
+                     <span className={cn("text-[10px] font-mono tracking-widest uppercase", isDarkMode ? "text-slate-500" : "text-slate-400")}>Ref: {deliverable.id?.substring(0, 8)}</span>
+                     <StatusPill status={deliverable.status} className="px-2.5 py-0.5 text-[10px] uppercase font-semibold" />
+                  </div>
+
+                  <div className="space-y-1">
+                     <h2 className={cn("text-xl font-semibold tracking-tight leading-tight", isDarkMode ? "text-white" : "text-slate-900")}>{deliverable.title}</h2>
+                  </div>
+
+                  <div className={cn(
+                    "mt-5 flex items-center gap-3 p-3 rounded-xl border group transition-colors",
+                    isDarkMode ? "bg-white/[0.02] border-white/5 hover:bg-white/[0.04]" : "bg-slate-50 border-slate-100 hover:bg-slate-100"
+                  )}>
+                     <div className={cn(
+                       "w-10 h-10 rounded-lg flex items-center justify-center border transition-transform group-hover:scale-105 shadow-sm", 
+                       channel?.bgColor || (isDarkMode ? 'bg-slate-800' : 'bg-slate-200'),
+                       isDarkMode ? "border-white/10" : "border-black/5"
+                     )}>
+                        <BarChart3 size={18} className={channel ? 'text-white' : (isDarkMode ? 'text-slate-400' : 'text-slate-500')} />
+                     </div>
+                     <div>
+                        <p className={cn("text-[10px] font-semibold uppercase tracking-widest mb-0.5", isDarkMode ? "text-slate-500" : "text-slate-500")}>Channel</p>
+                        <div className={cn("text-[13px] font-medium", isDarkMode ? "text-slate-200" : "text-slate-700")}>
+                           {channel?.label || deliverable.channel}
                         </div>
                      </div>
-                     <h2 className="text-2xl font-black text-slate-900 tracking-tight leading-tight uppercase font-display">{deliverable.title}</h2>
-                     <div className="flex items-center gap-3">
-                        <div className={cn("w-10 h-10 rounded-xl flex items-center justify-center text-white shadow-lg", channel?.bgColor || 'bg-slate-100')}>
-                           <BarChart3 size={20} className={channel ? 'text-white' : 'text-slate-300'} />
+                  </div>
+               </div>
+
+               <div className="flex-1 overflow-y-auto scrollbar-hide px-6 pb-6 space-y-6">
+                  <div className="grid grid-cols-2 gap-3">
+                     <div className={cn("p-3 border rounded-xl shadow-sm", isDarkMode ? "bg-white/[0.02] border-white/5" : "bg-white border-slate-100")}>
+                        <p className={cn("text-[10px] font-semibold uppercase tracking-widest mb-1", isDarkMode ? "text-slate-500" : "text-slate-400")}>Deadline</p>
+                        <div className={cn("text-[13px] font-medium", isDarkMode ? "text-white" : "text-slate-900")}>
+                           {formatDate(deliverable.dueDate, 'dd MMM yyyy')} 
                         </div>
-                        <div>
-                           <div className="text-[9px] font-black text-slate-400 uppercase tracking-widest leading-none mb-1">Execution Channel</div>
-                           <div className="text-sm font-bold text-slate-800">{channel?.label || deliverable.channel}</div>
+                     </div>
+                     <div className={cn("p-3 border rounded-xl shadow-sm", isDarkMode ? "bg-white/[0.02] border-white/5" : "bg-white border-slate-100")}>
+                        <p className={cn("text-[10px] font-semibold uppercase tracking-widest mb-1", isDarkMode ? "text-slate-500" : "text-slate-400")}>Priority</p>
+                        <div className={cn("text-[13px] font-medium capitalize flex items-center gap-1.5", isDarkMode ? "text-white" : "text-slate-900")}>
+                           {deliverable.priority || 'Medium'}
+                           <div className={cn(
+                             "w-1.5 h-1.5 rounded-full",
+                             deliverable.priority === 'urgent' ? 'bg-rose-500' : 
+                             deliverable.priority === 'high' ? 'bg-amber-500' : 'bg-emerald-500'
+                           )} />
                         </div>
                      </div>
                   </div>
 
-                  {/* Asset Specs */}
                   {(deliverable.creativeMetadata || deliverable.phase) && (
-                    <div className="p-6 bg-slate-50/50 rounded-[1.5rem] border border-slate-100 space-y-5">
-                       <div className="flex items-center gap-2 mb-1">
-                          <Info size={14} className="text-slate-400" />
-                          <h4 className="text-[10px] font-black text-slate-900 uppercase tracking-widest">Asset Specifications</h4>
-                       </div>
-                       
-                       <div className="grid grid-cols-2 gap-y-4 gap-x-2">
+                    <div className="space-y-3">
+                       <h4 className={cn("text-[10px] font-semibold uppercase tracking-widest", isDarkMode ? "text-slate-400" : "text-slate-500")}>Technical Specs</h4>
+                       <div className="grid grid-cols-2 gap-3">
                           {deliverable.creativeMetadata?.width && (
-                            <div>
-                               <div className="text-[8px] font-bold text-slate-400 uppercase tracking-widest mb-0.5">Dimensions</div>
-                               <div className="text-[11px] font-bold text-slate-700">{deliverable.creativeMetadata.width} × {deliverable.creativeMetadata.height} px</div>
+                            <div className={cn("col-span-2 p-3 border rounded-xl flex items-center justify-between shadow-sm", isDarkMode ? "bg-black/40 border-white/10" : "bg-slate-50 border-slate-200")}>
+                               <div>
+                                  <p className={cn("text-[10px] font-semibold uppercase tracking-widest mb-1", isDarkMode ? "text-indigo-400/80" : "text-indigo-600/80")}>Dimensions</p>
+                                  <div className={cn("text-xs font-semibold font-mono", isDarkMode ? "text-slate-300" : "text-slate-700")}>
+                                     {deliverable.creativeMetadata.width} x {deliverable.creativeMetadata.height}
+                                  </div>
+                               </div>
+                               <Maximize2 size={16} className={cn(isDarkMode ? "text-slate-600" : "text-slate-400")} />
                             </div>
                           )}
                           {deliverable.creativeMetadata?.fileSize && (
-                            <div>
-                               <div className="text-[8px] font-bold text-slate-400 uppercase tracking-widest mb-0.5">File Size</div>
-                               <div className="text-[11px] font-bold text-slate-700">{deliverable.creativeMetadata.fileSize}</div>
+                            <div className={cn("p-3 border rounded-xl shadow-sm", isDarkMode ? "bg-black/40 border-white/10" : "bg-slate-50 border-slate-200")}>
+                               <p className={cn("text-[10px] font-semibold uppercase tracking-widest mb-1", isDarkMode ? "text-indigo-400/80" : "text-indigo-600/80")}>File Size</p>
+                               <div className={cn("text-xs font-semibold font-mono", isDarkMode ? "text-slate-300" : "text-slate-700")}>
+                                  {deliverable.creativeMetadata.fileSize}
+                               </div>
                             </div>
                           )}
                           {deliverable.phase && (
-                            <div className="col-span-2">
-                               <div className="text-[8px] font-bold text-slate-400 uppercase tracking-widest mb-0.5">Campaign Phase</div>
-                               <div className="text-[11px] font-bold text-slate-700 uppercase tracking-wider flex items-center gap-2">
-                                  <div className={cn("w-2 h-2 rounded-full", deliverable.phase === 'pre_promotion' ? 'bg-amber-400' : 'bg-purple-400')} />
-                                  {deliverable.phase.split('_').join(' ')}
+                            <div className={cn("p-3 border rounded-xl shadow-sm", isDarkMode ? "bg-black/40 border-white/10" : "bg-slate-50 border-slate-200")}>
+                               <p className={cn("text-[10px] font-semibold uppercase tracking-widest mb-1", isDarkMode ? "text-indigo-400/80" : "text-indigo-600/80")}>Phase</p>
+                               <div className={cn("text-[11px] font-medium capitalize truncate", isDarkMode ? "text-slate-300" : "text-slate-700")}>
+                                  {deliverable.phase.replace('_', ' ')}
                                </div>
                             </div>
                           )}
@@ -150,41 +251,43 @@ export function CreativeDetailModal({ isOpen, onClose, deliverable, campaign }) 
                     </div>
                   )}
 
-                  {/* Description / Feedback */}
-                  <div className="space-y-4">
-                     <div className="flex items-center gap-2">
-                        <FileText size={14} className="text-slate-400" />
-                        <h4 className="text-[10px] font-black text-slate-900 uppercase tracking-widest">Creative Brief</h4>
-                     </div>
-                     <p className="text-[11px] font-bold text-slate-500 uppercase tracking-widest leading-loose bg-slate-50/30 p-4 rounded-xl border border-slate-100/50">
-                        {deliverable.description || 'No detailed brief attached to this production asset.'}
-                     </p>
-                  </div>
-
-                  {/* History / Context */}
-                  <div className="space-y-4">
-                     <div className="flex items-center gap-2">
-                        <Clock size={14} className="text-slate-400" />
-                        <h4 className="text-[10px] font-black text-slate-900 uppercase tracking-widest">Asset Context</h4>
-                     </div>
-                     <div className="flex items-center gap-3 p-4 bg-emerald-50 rounded-xl border border-emerald-100/50">
-                        <BarChart3 size={16} className="text-emerald-500" />
-                        <div>
-                           <div className="text-[8px] font-bold text-emerald-600 uppercase tracking-widest mb-0.5">Parent Campaign</div>
-                           <div className="text-[10px] font-black text-emerald-900 uppercase tracking-wider line-clamp-1">{campaign?.title}</div>
-                        </div>
+                  <div className="space-y-3">
+                     <h4 className={cn("text-[10px] font-semibold uppercase tracking-widest", isDarkMode ? "text-slate-400" : "text-slate-500")}>Details & Brief</h4>
+                     <div className={cn("p-4 border rounded-xl shadow-sm", isDarkMode ? "bg-black/40 border-white/10" : "bg-slate-50 border-slate-200")}>
+                        <p className={cn("text-[13px] leading-relaxed", isDarkMode ? "text-slate-300" : "text-slate-600")}>
+                           {deliverable.description || 'No detailed brief available.'}
+                        </p>
                      </div>
                   </div>
                </div>
 
-               {/* Footer Actions */}
-               <div className="p-8 border-t border-slate-100 grid grid-cols-2 gap-4 bg-slate-50/10">
-                  <Button variant="secondary" className="w-full gap-2 text-[10px] font-black uppercase tracking-[0.2em] h-12 rounded-xl">
-                    <Share2 size={16} /> Share
-                  </Button>
-                  <Button className="w-full gap-2 text-[10px] font-black uppercase tracking-[0.2em] h-12 rounded-xl">
-                    <Download size={16} /> Asset
-                  </Button>
+               <div className={cn("p-6 border-t flex gap-3 shrink-0", isDarkMode ? "border-white/5 bg-slate-950/50" : "border-slate-100 bg-white")}>
+                  <motion.button 
+                    whileTap={{ scale: 0.98 }}
+                    className={cn(
+                      "flex-1 flex items-center justify-center gap-2 text-xs font-semibold h-11 rounded-xl border transition-all shadow-sm",
+                      isDarkMode ? "text-slate-300 border-white/10 hover:bg-white/5" : "text-slate-700 border-slate-200 hover:bg-slate-50"
+                    )}
+                  >
+                    <Share2 size={16} /> Relay
+                  </motion.button>
+                  <motion.button 
+                    whileTap={{ scale: 0.98 }}
+                    onClick={() => {
+                        const link = document.createElement('a');
+                        link.href = deliverable.creativeUrl;
+                        link.download = deliverable.creativeMetadata?.fileName || deliverable.title;
+                        document.body.appendChild(link);
+                        link.click();
+                        document.body.removeChild(link);
+                    }}
+                    className={cn(
+                      "flex-1 flex items-center justify-center gap-2 text-xs font-semibold h-11 rounded-xl shadow-sm transition-colors",
+                      isDarkMode ? "bg-white text-black hover:bg-slate-200" : "bg-slate-900 text-white hover:bg-slate-800"
+                    )}
+                  >
+                    <Download size={16} /> Extract File
+                  </motion.button>
                </div>
             </div>
           </motion.div>

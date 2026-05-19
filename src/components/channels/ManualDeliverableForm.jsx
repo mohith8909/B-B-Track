@@ -3,22 +3,17 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { genericDeliverableSchema } from '@/lib/validators';
 import { Input, Select, Textarea } from '@/components/ui/Input';
-import { Button } from '@/components/ui/Button';
 import { useAuthStore } from '@/store/authStore';
 import { useDeliverableStore } from '@/store/deliverableStore';
-import { STATUSES, STATUS_CONFIG, PRIORITIES, PRIORITY_CONFIG } from '@/lib/constants';
+import { STATUSES, PRIORITIES } from '@/lib/constants';
 import { motion, AnimatePresence } from 'motion/react';
 import { cn } from '@/lib/utils';
 import { toast } from 'react-hot-toast';
 import { 
-  Image as ImageIcon, Trash2, FileSearch, ExternalLink, 
-  UploadCloud, Plus, MessageSquare, CheckCircle2, AlertCircle,
-  Clock, CheckSquare, Zap, AlertTriangle, ChevronRight, User, ShieldCheck,
-  Target, Activity, Layers, Tag
+  Image as ImageIcon, Trash2, UploadCloud, ChevronRight, Target, Activity, Tag, Calendar, FileText, Check
 } from 'lucide-react';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 
-// Common channel suggestions plus dynamic ones from existing data
 const DEFAULT_CHANNEL_SUGGESTIONS = [
   'Instagram', 'Facebook', 'Meta (Ads)', 'Google Search', 
   'YouTube', 'LinkedIn', 'Twitter (X)', 'TikTok',
@@ -26,25 +21,32 @@ const DEFAULT_CHANNEL_SUGGESTIONS = [
   'Billboard', 'Newspaper', 'Magazine', 'Radio', 'TV Spot'
 ];
 
+const staggerVariants = {
+  hidden: { opacity: 0, y: 20 },
+  visible: (i) => ({
+    opacity: 1,
+    y: 0,
+    transition: {
+      delay: i * 0.05,
+      duration: 0.4,
+      ease: [0.25, 0.4, 0.1, 1],
+    },
+  }),
+};
+
 export default function ManualDeliverableForm({ campaign, onSave, onCancel, initialData, deliverables: propDeliverables = [] }) {
   const { users } = useAuthStore();
   const { deliverables: globalDeliverables } = useDeliverableStore();
   
-  // Use global deliverables for suggestions if available
   const listForSuggestions = globalDeliverables.length > 0 ? globalDeliverables : propDeliverables;
 
-  // Dynamic channel collection
   const dynamicChannels = useMemo(() => {
     const existing = listForSuggestions.map(d => d.channel).filter(Boolean);
     const combined = [...new Set([...DEFAULT_CHANNEL_SUGGESTIONS, ...existing])];
     return combined.sort();
   }, [listForSuggestions]);
-
-  // Filter out the current deliverable from potential parents to avoid circular dependencies
-  const potentialParents = propDeliverables.filter(d => d.id !== initialData?.id);
   
   const [isDragging, setIsDragging] = useState(false);
-  const [showApprovalPrompt, setShowApprovalPrompt] = useState(false);
   const [confirmDeleteCreative, setConfirmDeleteCreative] = useState(false);
 
   const { register, handleSubmit, watch, setValue, formState: { errors, isSubmitting } } = useForm({
@@ -69,9 +71,7 @@ export default function ManualDeliverableForm({ campaign, onSave, onCancel, init
 
   const watchCreativeUrl = watch('creativeUrl');
   const watchCreativeMetadata = watch('creativeMetadata');
-  const watchPhase = watch('phase');
   const watchChannel = watch('channel');
-  const watchPriority = watch('priority');
 
   const onSubmit = (data) => {
     onSave(data);
@@ -85,390 +85,328 @@ export default function ManualDeliverableForm({ campaign, onSave, onCancel, init
     return parseFloat((bytes / Math.pow(k, i)).toFixed(1)) + ' ' + sizes[i];
   };
 
-  const handleFile = (file) => {
+  const { uploadAsset, removeAssetFile } = useDeliverableStore();
+
+  const handleFile = async (file) => {
     if (!file) return;
-    if (file.size > 400 * 1024) {
-      toast.error('File too large for database storage (>400KB). Please use an external URL (Google Drive, Figma, etc) for high-quality assets.', {
-        duration: 5000,
-        style: { maxWidth: '400px' }
-      });
+    if (file.size > 5 * 1024 * 1024) {
+      toast.error('File too large (>5MB). Please use a smaller asset or an external link.');
       return;
     }
-    const reader = new FileReader();
-    reader.onloadstart = () => toast.loading('Processing file...', { id: 'upload-loading' });
-    reader.onloadend = () => {
-      const result = reader.result;
+
+    const toastId = toast.loading(`Uploading "${file.name}"...`);
+    try {
+      const fileName = `${Date.now()}_${file.name.replace(/[^a-zA-Z0-9.-]/g, '_')}`;
+      const path = `deliverables/${campaign?.id || 'global'}/${fileName}`;
       
-      // If image, get dimensions
+      const url = await uploadAsset(file, path);
+      
       if (file.type.startsWith('image/')) {
         const img = new Image();
         img.onload = () => {
-          const metadata = {
-            width: img.width,
-            height: img.height,
-            fileSize: formatFileSize(file.size),
-            fileName: file.name
+          const metadata = { 
+            width: img.width, 
+            height: img.height, 
+            fileSize: formatFileSize(file.size), 
+            fileName: file.name,
+            storagePath: path,
+            contentType: file.type
           };
-          setValue('creativeUrl', result);
+          setValue('creativeUrl', url);
           setValue('creativeMetadata', metadata);
-          setShowApprovalPrompt(true);
-          toast.success(`Success: "${file.name}" uploaded (${img.width}x${img.height}).`, { id: 'upload-loading' });
+          toast.success(`Asset uploaded and linked`, { id: toastId });
         };
-        img.src = result;
+        img.src = url;
       } else {
-        setValue('creativeUrl', result);
-        setValue('creativeMetadata', {
-          fileSize: formatFileSize(file.size),
-          fileName: file.name
+        setValue('creativeUrl', url);
+        setValue('creativeMetadata', { 
+          fileSize: formatFileSize(file.size), 
+          fileName: file.name,
+          storagePath: path,
+          contentType: file.type
         });
-        setShowApprovalPrompt(true);
-        toast.success(`Success: "${file.name}" uploaded.`, { id: 'upload-loading' });
+        toast.success(`File uploaded and linked`, { id: toastId });
       }
-    };
-    reader.readAsDataURL(file);
+    } catch (error) {
+      console.error(error);
+      toast.error('Failed to process asset upload', { id: toastId });
+    }
   };
 
-  const handleDragOver = (e) => {
-    e.preventDefault();
-    setIsDragging(true);
-  };
-
-  const handleDragLeave = (e) => {
-    e.preventDefault();
-    setIsDragging(false);
-  };
-
-  const handleDrop = (e) => {
-    e.preventDefault();
-    setIsDragging(false);
-    const file = e.dataTransfer.files[0];
-    handleFile(file);
-  };
+  const handleDragOver = (e) => { e.preventDefault(); setIsDragging(true); };
+  const handleDragLeave = (e) => { e.preventDefault(); setIsDragging(false); };
+  const handleDrop = (e) => { e.preventDefault(); setIsDragging(false); handleFile(e.dataTransfer.files[0]); };
 
   return (
-    <div className="bg-white rounded-[3.5rem] shadow-[0_64px_128px_-24px_rgba(0,0,0,0.12)] border border-slate-100 overflow-hidden relative">
-      <div className="absolute top-0 left-0 w-full h-1.5 bg-gradient-to-r from-slate-900 via-indigo-500 to-slate-900 bg-[length:200%_auto] animate-gradient" />
-      
-      <form onSubmit={handleSubmit(onSubmit)} className="font-sans">
-        {/* EXECUTIVE HEADER */}
-        <div className="px-14 py-12 border-b border-slate-50 flex flex-col md:flex-row md:items-end justify-between gap-10 bg-white">
-           <div className="space-y-6">
-             <div className="flex items-center gap-4">
-                <div className="w-14 h-14 bg-slate-950 rounded-3xl flex items-center justify-center text-white shadow-2xl shadow-slate-950/20">
-                  <Layers size={26} strokeWidth={2.5} />
-                </div>
-                <div>
-                   <span className="text-[11px] font-black text-indigo-500 uppercase tracking-[0.5em] block leading-none mb-1.5">Asset Protocol v4</span>
-                   <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest block italic opacity-70">Production Level Synchronization</span>
-                </div>
-             </div>
-             <h2 className="text-5xl font-black text-slate-950 tracking-tighter uppercase leading-[0.8]">
-               {initialData ? 'Refine_Asset' : 'New_Production'}
-             </h2>
-           </div>
-           
-           <div className="flex items-center gap-10">
-              <div className="flex flex-col text-right">
-                 <p className="text-[10px] font-black text-slate-950 uppercase tracking-[0.3em] leading-none mb-2">Campaign Subsystem</p>
-                 <p className="text-[13px] font-bold text-slate-400 uppercase tracking-widest truncate max-w-[300px]">
-                    {campaign?.name || 'GLOBAL_ROOT'}
-                 </p>
-              </div>
-              <div className="w-px h-12 bg-slate-100" />
-              <div className="w-3.5 h-3.5 rounded-full bg-emerald-500 shadow-[0_0_20px_rgba(16,185,129,0.5)]" />
-           </div>
+    <motion.div 
+      initial={{ opacity: 0, scale: 0.95 }}
+      animate={{ opacity: 1, scale: 1 }}
+      exit={{ opacity: 0, scale: 0.95 }}
+      transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }}
+      className="bg-white rounded-3xl shadow-xl border border-slate-200/60 overflow-hidden flex flex-col w-full h-[75vh]"
+    >
+      <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col h-full font-sans min-h-0">
+        
+        {/* Header */}
+        <div className="flex-none px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/50">
+          <div>
+            <h2 className="text-lg font-semibold text-slate-900 tracking-tight">
+              {initialData ? 'Refine Asset' : 'New Asset'}
+            </h2>
+            <p className="text-[11px] text-slate-500 mt-0.5">
+              Campaign: <span className="font-medium text-slate-700">{campaign?.name || 'Globally Shared'}</span>
+            </p>
+          </div>
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-12 max-h-[75vh] overflow-hidden">
-          {/* PRIMARY INPUT REGION (7 cols) */}
-          <div className="lg:col-span-7 p-14 space-y-16 overflow-y-auto scrollbar-hide no-scrollbar border-r border-slate-50 bg-white">
+        <div className="flex-1 overflow-y-auto p-6 bg-white min-h-0">
+          <div className="max-w-6xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-8">
             
-            {/* Group 1: Core Parameters */}
-            <div className="space-y-12">
-              <div className="flex items-center gap-5">
-                <div className="w-10 h-10 rounded-2xl bg-slate-50 border border-slate-100 flex items-center justify-center text-slate-400 shadow-sm">
-                  <Tag size={18} strokeWidth={2.5} />
+            {/* Left Column: Form Details */}
+            <div className="lg:col-span-8 space-y-8">
+              
+              {/* Sec 1: Basic Info */}
+              <motion.div custom={1} initial="hidden" animate="visible" variants={staggerVariants} className="space-y-5">
+                <div className="flex items-center gap-2 border-b border-slate-100 pb-1.5">
+                  <Tag size={14} className="text-slate-400" />
+                  <h3 className="text-xs font-semibold text-slate-800">General Information</h3>
                 </div>
-                <h4 className="text-[12px] font-black text-slate-950 uppercase tracking-[0.5em]">01 // Asset Parameters</h4>
-              </div>
-
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-12">
-                <div className="md:col-span-2 space-y-4">
-                  <label className="text-[9px] font-black text-slate-400 uppercase tracking-[0.4em] ml-1">Asset Identity*</label>
-                  <Input 
-                    placeholder="ENTER ASSET IDENTIFIER..." 
-                    className="h-16 text-xl font-black bg-slate-50/30 border-slate-100 rounded-[1.5rem] px-8 focus:bg-white focus:border-indigo-600 focus:ring-8 focus:ring-indigo-600/5 transition-all uppercase tracking-tighter shadow-sm"
-                    {...register('title')} 
-                    error={errors.title} 
-                  />
+                
+                <div className="space-y-3">
+                  <div>
+                     <label className="block text-[11px] font-medium text-slate-700 mb-1">Asset Title</label>
+                     <Input 
+                       placeholder="e.g. Summer Sale Banner" 
+                       className="h-10 bg-slate-50 border-slate-200 focus:bg-white text-sm transition-colors"
+                       {...register('title')} 
+                       error={errors.title} 
+                     />
+                  </div>
+                  
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <label className="block text-[11px] font-medium text-slate-700 mb-1">Assign To</label>
+                      <Select 
+                        className="h-10 bg-slate-50 border-slate-200 focus:bg-white transition-colors text-sm"
+                        options={users.map(u => ({ label: u.fullName, value: u.id }))}
+                        {...register('assignedTo')}
+                        error={errors.assignedTo}
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[11px] font-medium text-slate-700 mb-1">Priority</label>
+                      <Select 
+                        className="h-10 bg-slate-50 border-slate-200 focus:bg-white transition-colors text-sm"
+                        options={Object.values(PRIORITIES).map(p => ({ label: p.charAt(0).toUpperCase() + p.slice(1), value: p }))}
+                        {...register('priority')}
+                        error={errors.priority}
+                      />
+                    </div>
+                  </div>
                 </div>
+              </motion.div>
 
-                <div className="space-y-4">
-                  <label className="text-[9px] font-black text-slate-400 uppercase tracking-[0.4em] ml-1">Assigned Executive</label>
-                  <Select 
-                    className="h-16 font-black bg-slate-50/30 border-slate-100 rounded-[1.5rem] px-8 text-[11px] uppercase tracking-widest focus:bg-white focus:ring-8 focus:ring-indigo-600/5 transition-all"
-                    options={users.map(u => ({ label: u.fullName.toUpperCase(), value: u.id }))}
-                    {...register('assignedTo')}
-                    error={errors.assignedTo}
-                  />
+              {/* Sec 2: Scheduling & Status */}
+              <motion.div custom={2} initial="hidden" animate="visible" variants={staggerVariants} className="space-y-5">
+                <div className="flex items-center gap-2 border-b border-slate-100 pb-1.5">
+                  <Calendar size={14} className="text-slate-400" />
+                  <h3 className="text-xs font-semibold text-slate-800">Timeline & Status</h3>
                 </div>
-
-                <div className="space-y-4">
-                  <label className="text-[9px] font-black text-slate-400 uppercase tracking-[0.4em] ml-1">Priority Class</label>
-                  <Select 
-                    className={cn(
-                      "h-16 font-black bg-slate-50/30 border-slate-100 rounded-[1.5rem] px-8 text-[11px] uppercase tracking-widest focus:bg-white focus:ring-8 focus:ring-indigo-600/5 transition-all",
-                      watchPriority === 'urgent' && "text-rose-600 bg-rose-50/20 border-rose-100",
-                      watchPriority === 'high' && "text-amber-600 bg-amber-50/20 border-amber-100"
-                    )}
-                    options={Object.values(PRIORITIES).map(p => ({ label: `CLASS: ${p.toUpperCase()}`, value: p }))}
-                    {...register('priority')}
-                    error={errors.priority}
-                  />
+                
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  <div>
+                     <label className="block text-[11px] font-medium text-slate-700 mb-1">Start Date</label>
+                     <Input type="date" className="h-10 bg-slate-50 border-slate-200 focus:bg-white transition-colors text-xs" {...register('startDate')} />
+                  </div>
+                  <div>
+                     <label className="block text-[11px] font-medium text-slate-700 mb-1">Due Date</label>
+                     <Input type="date" className="h-10 bg-slate-50 border-slate-200 focus:bg-white transition-colors text-xs" {...register('dueDate')} />
+                  </div>
+                  <div>
+                     <label className="block text-[11px] font-medium text-slate-700 mb-1">Current Status</label>
+                     <Select 
+                       className="h-10 bg-slate-50 border-slate-200 focus:bg-white transition-colors text-xs"
+                       options={Object.entries(STATUSES).map(([key, value]) => ({ label: value.replace(/_/g, ' '), value }))}
+                       {...register('status')}
+                     />
+                  </div>
                 </div>
-              </div>
-            </div>
+              </motion.div>
 
-            {/* Group 2: Channel Ecosystem */}
-            <div className="space-y-12">
-              <div className="flex items-center gap-5">
-                <div className="w-10 h-10 rounded-2xl bg-slate-50 border border-slate-100 flex items-center justify-center text-slate-400 shadow-sm">
-                  <Target size={18} strokeWidth={2.5} />
+              {/* Sec 3: Channel Context & Description */}
+              <motion.div custom={3} initial="hidden" animate="visible" variants={staggerVariants} className="space-y-5">
+                <div className="flex items-center gap-2 border-b border-slate-100 pb-1.5">
+                  <Target size={14} className="text-slate-400" />
+                  <h3 className="text-xs font-semibold text-slate-800">Distribution & Details</h3>
                 </div>
-                <h4 className="text-[12px] font-black text-slate-950 uppercase tracking-[0.5em]">02 // Distribution Ecosystem</h4>
-              </div>
-
-              <div className="space-y-8">
-                <div className="space-y-4">
-                  <label className="text-[9px] font-black text-slate-400 uppercase tracking-[0.4em] ml-1">Target Channel*</label>
-                  <div className="relative group/path">
+                
+                <div className="space-y-3">
+                  <div>
+                    <label className="block text-[11px] font-medium text-slate-700 mb-1">Channel / Platform</label>
                     <Input 
-                      placeholder="Specify channel destination..." 
-                      className="h-16 font-black bg-slate-50/30 border-slate-100 rounded-[1.5rem] px-8 text-[11px] uppercase tracking-[0.1em] focus:bg-white focus:border-indigo-600 focus:ring-8 focus:ring-indigo-600/5 transition-all pr-12"
+                      placeholder="e.g. LinkedIn" 
+                      className="h-10 bg-slate-50 border-slate-200 focus:bg-white transition-colors text-sm"
                       {...register('channel')}
                       error={errors.channel}
                     />
-                    <ChevronRight size={20} className="absolute right-6 top-1/2 -translate-y-1/2 text-slate-200 group-focus-within/path:text-indigo-600 transition-colors" />
+                    <div className="flex flex-wrap gap-1.5 mt-2.5">
+                      {dynamicChannels.slice(0, 8).map(name => (
+                        <button 
+                          key={name} type="button" onClick={() => setValue('channel', name)}
+                          className={cn(
+                            "px-2.5 py-1 text-[10px] font-medium rounded-full transition-all border",
+                            watchChannel === name
+                              ? "bg-indigo-50 border-indigo-200 text-indigo-700"
+                              : "bg-white border-slate-200 text-slate-600 hover:bg-slate-50 hover:border-slate-300"
+                          )}
+                        >
+                          {name}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div>
+                     <label className="block text-[11px] font-medium text-slate-700 mb-1 flex items-center gap-2">
+                        <FileText size={12} className="text-slate-400" />
+                        Description & Brief
+                     </label>
+                     <Textarea 
+                       rows={4}
+                       placeholder="Provide specifics..."
+                       className="w-full bg-slate-50 border-slate-200 focus:bg-white transition-colors resize-y leading-relaxed text-xs"
+                       {...register('description')}
+                       error={errors.description}
+                     />
                   </div>
                 </div>
-                
-                <div className="flex flex-wrap gap-3">
-                  {dynamicChannels.slice(0, 10).map(name => (
+              </motion.div>
+
+            </div>
+
+            {/* Right Column: Asset Upload */}
+            <div className="lg:col-span-4 h-full">
+              <motion.div custom={4} initial="hidden" animate="visible" variants={staggerVariants} className="sticky top-0 space-y-3">
+                 <div className="flex items-center gap-2 border-b border-slate-100 pb-1.5">
+                  <ImageIcon size={14} className="text-slate-400" />
+                  <h3 className="text-xs font-semibold text-slate-800">Media & Link</h3>
+                </div>
+
+                {watchCreativeUrl ? (
+                  <div className="space-y-4">
+                    <div className="relative group/asset rounded-2xl border border-slate-200 bg-slate-50 overflow-hidden shadow-sm aspect-[4/3] flex items-center justify-center">
+                      {(watchCreativeUrl.match(/\.(jpeg|jpg|gif|png|webp|svg)/i) || watchCreativeUrl.startsWith('data:image')) ? (
+                         <img src={watchCreativeUrl} alt="Asset layout" className="w-full h-full object-cover transition-transform duration-500 group-hover/asset:scale-105" />
+                      ) : (
+                         <div className="p-8 text-center text-slate-400 break-all w-full overflow-hidden text-sm">
+                           {watchCreativeUrl}
+                         </div>
+                      )}
+                      
+                      {/* Hover Overlay */}
+                      <div className="absolute inset-0 bg-slate-900/60 opacity-0 group-hover/asset:opacity-100 transition-opacity duration-300 flex items-center justify-center pb-8 backdrop-blur-sm">
+                         <button 
+                           type="button" 
+                           onClick={() => setConfirmDeleteCreative(true)}
+                           className="bg-white text-rose-600 p-3 rounded-full shadow-lg hover:scale-110 active:scale-95 transition-all transform translate-y-4 group-hover/asset:translate-y-0"
+                         >
+                            <Trash2 size={20} />
+                         </button>
+                      </div>
+
+                      {/* File Data bar */}
+                      {watchCreativeMetadata && (
+                        <div className="absolute bottom-0 left-0 right-0 bg-white/90 backdrop-blur-md border-t border-slate-200/50 p-3 flex justify-between text-xs font-medium text-slate-600">
+                           <span className="truncate max-w-[60%]">{watchCreativeMetadata.fileName}</span>
+                           <span>{watchCreativeMetadata.fileSize}</span>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                ) : (
+                  <div className="space-y-4">
                     <button 
-                      key={name}
                       type="button"
-                      onClick={() => setValue('channel', name)}
+                      onClick={() => document.getElementById('asset-upload').click()}
+                      onDragOver={handleDragOver}
+                      onDragLeave={handleDragLeave}
+                      onDrop={handleDrop}
                       className={cn(
-                        "px-6 py-3 rounded-2xl text-[10px] font-black uppercase tracking-widest transition-all border shadow-sm",
-                        watchChannel === name
-                          ? "bg-slate-950 text-white border-slate-950 shadow-2xl scale-110 relative z-10"
-                          : "bg-white text-slate-400 border-slate-100 hover:border-slate-300 hover:text-slate-950 hover:bg-slate-50"
+                        "w-full aspect-[4/3] border-2 border-dashed rounded-2xl flex flex-col items-center justify-center gap-4 transition-all group overflow-hidden bg-slate-50",
+                        isDragging 
+                          ? "border-indigo-400 bg-indigo-50/50 scale-[1.02]" 
+                          : "border-slate-200 hover:border-indigo-300 hover:bg-slate-100/50"
                       )}
                     >
-                      {name}
+                      <div className="w-14 h-14 rounded-full bg-white shadow-sm border border-slate-100 flex items-center justify-center text-slate-400 group-hover:scale-110 transition-transform group-hover:text-indigo-500">
+                        <UploadCloud size={24} />
+                      </div>
+                      <div className="text-center px-6">
+                        <p className="text-sm font-semibold text-slate-700 mb-1">Click or drag to upload</p>
+                        <p className="text-xs text-slate-500">JPG, PNG, GIF up to 400KB</p>
+                      </div>
+                      <input type="file" id="asset-upload" className="hidden" accept="image/*" onChange={(e) => handleFile(e.target.files[0])} />
                     </button>
-                  ))}
-                </div>
-              </div>
-            </div>
-
-            {/* Group 3: Strategic Directive */}
-            <div className="space-y-12">
-              <div className="flex items-center gap-5">
-                <div className="w-10 h-10 rounded-2xl bg-slate-50 border border-slate-100 flex items-center justify-center text-slate-400 shadow-sm">
-                  <Activity size={18} strokeWidth={2.5} />
-                </div>
-                <h4 className="text-[12px] font-black text-slate-950 uppercase tracking-[0.5em]">03 // Execution Mandate</h4>
-              </div>
-
-              <Textarea 
-                rows={6}
-                placeholder="DEFINE OPERATIONAL BRIEFING DATA AND STRATEGIC REQUIREMENTS..."
-                className="w-full bg-slate-50/20 border border-slate-100 rounded-[2.5rem] p-10 text-sm font-medium text-slate-700 placeholder:text-slate-200 focus:bg-white focus:border-indigo-600 focus:ring-[12px] focus:ring-indigo-600/5 transition-all leading-relaxed shadow-sm min-h-[180px]"
-                {...register('description')}
-                error={errors.description}
-              />
-            </div>
-          </div>
-
-          {/* SECONDARY DATA HUD (5 cols) */}
-          <div className="lg:col-span-5 bg-slate-50/30 p-14 space-y-14 overflow-y-auto scrollbar-hide no-scrollbar">
-            
-            {/* Data: Chronology */}
-            <div className="space-y-10 bg-white p-10 rounded-[3rem] border border-slate-100 shadow-[0_20px_40px_-12px_rgba(0,0,0,0.05)]">
-               <div className="flex items-center gap-5">
-                  <div className="w-10 h-10 rounded-2xl bg-slate-50 border border-slate-100 flex items-center justify-center text-slate-400 shadow-sm">
-                     <Clock size={18} strokeWidth={2.5} />
-                  </div>
-                  <h4 className="text-[12px] font-black text-slate-950 uppercase tracking-[0.4em]">Chronology</h4>
-               </div>
-
-               <div className="space-y-6">
-                  <div className="space-y-3">
-                     <label className="text-[9px] font-black text-slate-300 uppercase tracking-[0.4em] ml-1">Launch</label>
-                     <Input type="date" className="h-14 bg-slate-50/50 border-none px-6 rounded-2xl font-black text-[11px] uppercase tracking-widest shadow-inner focus:shadow-none transition-all" {...register('startDate')} />
-                  </div>
-                  <div className="space-y-3">
-                     <label className="text-[9px] font-black text-slate-300 uppercase tracking-[0.4em] ml-1">Deadline</label>
-                     <Input type="date" className="h-14 bg-slate-50/50 border-none px-6 rounded-2xl font-black text-[11px] uppercase tracking-widest shadow-inner focus:shadow-none transition-all" {...register('dueDate')} />
-                  </div>
-               </div>
-
-               <div className="space-y-4 pt-8 border-t border-slate-50">
-                  <label className="text-[9px] font-black text-slate-300 uppercase tracking-[0.4em] ml-1">Current State</label>
-                  <Select 
-                    className="h-14 bg-slate-950 text-white border-none px-6 rounded-2xl font-black text-[11px] uppercase tracking-[0.3em] shadow-2xl"
-                    options={Object.entries(STATUSES).map(([key, value]) => ({ 
-                      label: value.replace(/_/g, ' ').toUpperCase(), 
-                      value 
-                    }))}
-                    {...register('status')}
-                  />
-               </div>
-            </div>
-
-            {/* Data: Visual Hub */}
-            <div className="space-y-10">
-              <div className="flex items-center gap-5 px-4">
-                <div className="w-10 h-10 rounded-2xl bg-white shadow-xl border border-slate-100 flex items-center justify-center text-slate-400">
-                  <ImageIcon size={18} strokeWidth={2.5} />
-                </div>
-                <h4 className="text-[12px] font-black text-slate-950 uppercase tracking-[0.5em]">Visual Core</h4>
-              </div>
-
-              {watchCreativeUrl ? (
-                <div className="space-y-8">
-                  <div className="relative group/asset aspect-[3/4.5] rounded-[3.5rem] border-[6px] border-white shadow-[0_48px_96px_-24px_rgba(0,0,0,0.18)] bg-slate-50 overflow-hidden relative">
-                    { (watchCreativeUrl.match(/\.(jpeg|jpg|gif|png|webp|svg)/i) || watchCreativeUrl.startsWith('data:image')) ? (
-                       <img src={watchCreativeUrl} alt="Asset" className="w-full h-full object-cover transition-transform duration-1000 group-hover/asset:scale-110" />
-                    ) : (
-                       <div className="w-full h-full flex flex-col items-center justify-center gap-6 bg-slate-900 text-white/20">
-                          <ShieldCheck size={56} strokeWidth={1} />
-                          <span className="text-[10px] font-black tracking-[0.6em] uppercase">Secured_Volume</span>
-                       </div>
-                    )}
                     
-                    <div className="absolute inset-0 bg-slate-950/85 opacity-0 group-hover/asset:opacity-100 transition-all duration-700 flex flex-col items-center justify-center gap-8 backdrop-blur-xl">
-                       <button 
-                         type="button" 
-                         onClick={() => setConfirmDeleteCreative(true)}
-                         className="w-24 h-24 rounded-[3rem] bg-rose-500 text-white flex items-center justify-center shadow-[0_20px_40px_rgba(244,63,94,0.3)] transform translate-y-12 group-hover/asset:translate-y-0 transition-all duration-700 hover:scale-105 active:scale-90"
-                       >
-                          <Trash2 size={40} />
-                       </button>
-                       <div className="text-center">
-                          <p className="text-[12px] font-black text-white uppercase tracking-[0.5em]">Release Asset</p>
-                          <p className="text-[9px] font-bold text-white/30 uppercase tracking-[0.3em] mt-2 italic">Flush from operational cache</p>
-                       </div>
+                    <div className="relative">
+                      <div className="absolute inset-0 flex items-center"><div className="w-full border-t border-slate-200" /></div>
+                      <div className="relative flex justify-center text-xs"><span className="bg-white px-2 text-slate-500">or paste a URL link</span></div>
                     </div>
 
-                    {watchCreativeMetadata && (
-                      <div className="absolute bottom-8 left-8 right-8 p-6 bg-white/5 backdrop-blur-3xl rounded-[2.5rem] border border-white/10 flex justify-between items-center text-white">
-                         <div className="space-y-1.5">
-                            <p className="text-[8px] font-black text-white/30 uppercase tracking-[0.4em]">Dimensions</p>
-                            <p className="text-[12px] font-black tabular-nums tracking-widest">{watchCreativeMetadata.width}×{watchCreativeMetadata.height}</p>
-                         </div>
-                         <div className="w-px h-10 bg-white/5" />
-                         <div className="text-right space-y-1.5">
-                            <p className="text-[8px] font-black text-white/30 uppercase tracking-[0.4em]">Capacity</p>
-                            <p className="text-[12px] font-black tabular-nums tracking-widest">{watchCreativeMetadata.fileSize}</p>
-                         </div>
-                      </div>
-                    )}
+                    <Input 
+                        placeholder="https://figma.com/file/..." 
+                        className="h-11 bg-slate-50 border-slate-200 focus:bg-white transition-colors text-sm"
+                        {...register('creativeUrl')}
+                      />
                   </div>
-
-                  <div className="px-2">
-                       <Input 
-                         placeholder="OR BIND EXTERNAL ASSET NODE URL..." 
-                         className="h-16 bg-white border-slate-100 rounded-[1.5rem] px-8 text-[10px] font-black text-slate-950 placeholder:text-slate-100 uppercase tracking-[0.4em] focus:border-indigo-600 transition-all shadow-sm"
-                         {...register('creativeUrl')}
-                       />
-                  </div>
-                </div>
-              ) : (
-                <div className="space-y-8">
-                  <button 
-                    type="button"
-                    onClick={() => document.getElementById('asset-upload').click()}
-                    onDragOver={handleDragOver}
-                    onDragLeave={handleDragLeave}
-                    onDrop={handleDrop}
-                    className={cn(
-                      "w-full aspect-[3/4.5] border-2 border-dashed rounded-[4rem] flex flex-col items-center justify-center gap-10 transition-all group overflow-hidden relative",
-                      isDragging 
-                        ? "border-emerald-400 bg-emerald-50/50 scale-[1.03] shadow-2xl" 
-                        : "border-slate-200 bg-white hover:border-indigo-300 hover:bg-slate-50/30 hover:shadow-[0_48px_96px_-24px_rgba(0,0,0,0.12)] shadow-sm"
-                    )}
-                  >
-                    <div className="w-28 h-28 rounded-[3.5rem] bg-slate-950 shadow-3xl flex items-center justify-center text-white group-hover:scale-110 group-hover:-rotate-3 transition-all duration-700">
-                      <UploadCloud size={40} strokeWidth={2.5} />
-                    </div>
-                    <div className="text-center px-14">
-                      <p className="text-[14px] font-black text-slate-950 uppercase tracking-[0.5em] mb-4 italic">{isDragging ? 'RELEASE_TO_SCAN' : 'INGEST_ASSET'}</p>
-                      <div className="flex items-center justify-center gap-3">
-                         <div className="w-12 h-px bg-slate-100" />
-                         <p className="text-[10px] font-bold text-slate-300 uppercase tracking-[0.3em] leading-relaxed">SYSTEM_VERIFIED</p>
-                         <div className="w-12 h-px bg-slate-100" />
-                      </div>
-                    </div>
-                    <input type="file" id="asset-upload" className="hidden" accept="image/*" onChange={(e) => handleFile(e.target.files[0])} />
-                  </button>
-                  
-                  <div className="px-2">
-                       <Input 
-                         placeholder="OR BIND EXTERNAL ASSET NODE URL..." 
-                         className="h-16 bg-white border-slate-100 rounded-[1.5rem] px-8 text-[10px] font-black text-slate-950 placeholder:text-slate-100 uppercase tracking-[0.4em] focus:border-indigo-600 transition-all shadow-sm"
-                         {...register('creativeUrl')}
-                       />
-                  </div>
-                </div>
-              )}
+                )}
+              </motion.div>
             </div>
+
           </div>
         </div>
 
-        {/* DECISION FOOTER */}
-        <div className="px-14 py-12 border-t border-slate-50 flex items-center justify-between bg-white relative z-10">
+        {/* Footer */}
+        <div className="flex-none px-6 py-4 border-t border-slate-100 bg-slate-50 flex items-center justify-between z-10 w-full">
            <button 
              type="button" 
              onClick={onCancel}
-             className="px-12 py-6 rounded-3xl text-[12px] font-black uppercase tracking-[0.5em] text-slate-400 hover:text-slate-950 transition-all hover:bg-slate-50 active:scale-95"
+             className="px-4 py-2 rounded-lg text-xs font-medium text-slate-600 hover:text-slate-900 transition-colors hover:bg-slate-200/50 active:scale-95"
            >
-             EXIT_DIRECTIVE
+             Cancel
            </button>
            
            <button 
              type="submit" 
              disabled={isSubmitting}
-             className="px-20 py-7 bg-slate-950 text-white rounded-[3rem] text-[12px] font-black uppercase tracking-[0.6em] shadow-[0_40px_80px_-20px_rgba(0,0,0,0.5)] hover:bg-black transition-all disabled:opacity-50 flex items-center gap-8 active:scale-95 group relative overflow-hidden"
+             className="px-4 py-2 bg-indigo-600 text-white rounded-lg text-xs font-medium shadow-sm hover:bg-indigo-700 hover:shadow transition-all disabled:opacity-50 flex items-center gap-2 active:scale-95"
            >
-             <div className="absolute inset-0 bg-gradient-to-r from-indigo-500/30 to-transparent translate-x-[-100%] group-hover:translate-x-[100%] transition-transform duration-1000" />
-             <span className="relative z-10 flex items-center gap-8">
-               {isSubmitting ? 'SYNC_IN_PROGRESS...' : (initialData ? 'REMAP_ASSET' : 'AUTHORIZE_COMMIT')}
-               {!isSubmitting && <ChevronRight size={22} strokeWidth={3} className="group-hover:translate-x-2 transition-transform" />}
-             </span>
+             {isSubmitting ? 'Saving...' : (initialData ? 'Save Changes' : 'Create Asset')}
+             {!isSubmitting && <Check size={14} />}
            </button>
         </div>
       </form>
 
-
       <ConfirmDialog 
         isOpen={confirmDeleteCreative}
         onClose={() => setConfirmDeleteCreative(false)}
-        onConfirm={() => {
+        onConfirm={async () => {
+          if (watchCreativeMetadata?.storagePath) {
+            await removeAssetFile(watchCreativeMetadata.storagePath);
+          }
           setValue('creativeUrl', '');
           setValue('creativeMetadata', null);
           setValue('creativeStatus', 'pending');
           setValue('approvalStatus', 'pending');
           setConfirmDeleteCreative(false);
-          toast.success('Registry detached');
+          toast.success('Asset physically removed from storage');
         }}
-        title="Detach Asset Node?"
-        description="This will permanently disconnect the current asset pointer from the operational node. Ingesting new raw data will be required for restoration."
-        confirmText="Confirm Detachment"
+        title="Remove Asset?"
+        description="This will permanently delete the file from the cloud storage and clear the record."
+        confirmText="Remove"
         variant="danger"
       />
-    </div>
+    </motion.div>
   );
 }
 

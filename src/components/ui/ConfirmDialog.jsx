@@ -66,7 +66,7 @@ export function ConfirmDialog({
                 onClose();
               }}
               className={cn(
-                "px-6 py-2 rounded-xl text-sm font-black uppercase tracking-widest shadow-lg transition-all active:scale-95",
+                "px-6 py-2 rounded-xl text-sm font-medium uppercase tracking-widest shadow-lg transition-all active:scale-95",
                 variant === 'danger' 
                   ? "bg-rose-600 text-white shadow-rose-200 hover:bg-rose-700" 
                   : "bg-slate-900 text-white shadow-slate-200 hover:bg-black"

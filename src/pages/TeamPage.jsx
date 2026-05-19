@@ -113,7 +113,7 @@ export default function TeamPage() {
           <div className="flex items-center gap-4">
             <div className="w-1.5 h-8 bg-indigo-600 rounded-full" />
             <div>
-              <h1 className="text-5xl font-black text-slate-900 tracking-tighter italic font-display uppercase leading-none">Command Nexus</h1>
+              <h1 className="text-5xl font-medium text-slate-900 tracking-tighter italic font-display uppercase leading-none">Command Nexus</h1>
               <div className="flex items-center gap-3 mt-3">
                 <div className="px-3 py-1 bg-indigo-50 text-indigo-600 text-[8px] font-black uppercase tracking-widest rounded leading-none border border-indigo-100">Live Roster v4.2</div>
               </div>
@@ -163,7 +163,7 @@ export default function TeamPage() {
                     <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest block pl-1">Email Address</label>
                     <input 
                       type="email" 
-                      placeholder="colleague@adtrack.ai"
+                      placeholder="colleague@brandtom.ai"
                       className="w-full px-6 py-4 bg-slate-50 border border-slate-100 rounded-2xl text-sm font-bold focus:outline-none focus:ring-4 focus:ring-indigo-50/50 focus:border-indigo-200 transition-all"
                     />
                   </div>

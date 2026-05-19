@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom';
 import { useAuthStore } from '@/store/authStore';
 import { useCampaignStore } from '@/store/campaignStore';
 import { useDeliverableStore } from '@/store/deliverableStore';
+import { useUIStore } from '@/store/uiStore';
 import { STATUS_CONFIG } from '@/lib/constants';
 import { 
   Plus, Layers, CheckSquare, TrendingUp, 
@@ -19,69 +20,56 @@ export default function DashboardPage() {
   const { user, users } = useAuthStore();
   const { campaigns } = useCampaignStore();
   const { deliverables, activities } = useDeliverableStore();
+  const { isDarkMode } = useUIStore();
 
-  // Date constants for trends
+  // Date logic
   const now = new Date();
   const sevenDaysAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
 
   // Stats Logic
   const allCampaigns = campaigns.filter(c => !c.deleted);
   const activeCampaignsCount = allCampaigns.filter(c => c.status === 'active').length;
-  const recentCampaignsCount = allCampaigns.filter(c => new Date(c.createdAt) > sevenDaysAgo).length;
-
+  
   const allDeliverables = deliverables.filter(d => !d.deleted);
   const totalDeliverablesCount = allDeliverables.length;
-  const recentDeliverablesCount = allDeliverables.filter(d => new Date(d.createdAt) > sevenDaysAgo).length;
-
   const completedDeliverables = allDeliverables.filter(d => d.status === 'completed');
   const completionRate = totalDeliverablesCount > 0 ? Math.round((completedDeliverables.length / totalDeliverablesCount) * 100) : 0;
   
-  // Completion rate trend (percentage of total deliverables completed in the last 7 days)
-  const recentCompletions = completedDeliverables.filter(d => new Date(d.updatedAt || d.createdAt) > sevenDaysAgo).length;
-  const completionTrend = totalDeliverablesCount > 0 ? Math.min(100, Math.round((recentCompletions / totalDeliverablesCount) * 100)) : 0;
-
-  const upcomingDeadlinesCount = allDeliverables.filter(d => 
+  const upcomingDeadlines = allDeliverables.filter(d => 
     d.status !== 'completed' && 
     d.status !== 'live' &&
     new Date(d.dueDate) > now && 
     new Date(d.dueDate) < new Date(now.getTime() + 3 * 24 * 60 * 60 * 1000)
-  ).length;
-
-  const recentDisplayCampaigns = allCampaigns.slice(0, 4);
-  const recentActivitiesList = activities.slice(0, 6);
+  );
 
   const stats = [
     { 
       label: 'Active Campaigns', 
       value: activeCampaignsCount, 
       icon: Layers, 
-      color: 'bg-indigo-50 text-indigo-600', 
-      trend: recentCampaignsCount > 0 ? `+${recentCampaignsCount} new` : 'Stable',
-      trendType: recentCampaignsCount > 0 ? 'positive' : 'neutral'
+      color: 'text-indigo-500',
+      description: `${allCampaigns.length} total nodes`
     },
     { 
-      label: 'Total Deliverables', 
-      value: totalDeliverablesCount, 
-      icon: CheckSquare, 
-      color: 'bg-emerald-50 text-emerald-600', 
-      trend: recentDeliverablesCount > 0 ? `+${recentDeliverablesCount} this week` : 'Stable',
-      trendType: recentDeliverablesCount > 0 ? 'positive' : 'neutral'
-    },
-    { 
-      label: 'Completion Rate', 
+      label: 'Engagement Rate', 
       value: `${completionRate}%`, 
-      icon: TrendingUp, 
-      color: 'bg-amber-50 text-amber-600', 
-      trend: completionTrend > 0 ? `+${completionTrend}% gain` : 'Stable',
-      trendType: completionTrend > 0 ? 'positive' : 'neutral'
+      icon: Zap, 
+      color: 'text-amber-500', 
+      description: 'System efficiency'
     },
     { 
-      label: 'Critical Deadlines', 
-      value: upcomingDeadlinesCount, 
+      label: 'Active Nodes', 
+      value: totalDeliverablesCount, 
+      icon: Activity, 
+      color: 'text-emerald-500',
+      description: 'Registered deliverables'
+    },
+    { 
+      label: 'Due Soon', 
+      value: upcomingDeadlines.length, 
       icon: Clock, 
-      color: 'bg-rose-50 text-rose-600', 
-      trend: upcomingDeadlinesCount > 2 ? 'Action Required' : 'On Track',
-      trendType: upcomingDeadlinesCount > 2 ? 'negative' : 'neutral'
+      color: 'text-rose-500',
+      description: 'Next 72 hours'
     },
   ];
 
@@ -89,240 +77,230 @@ export default function DashboardPage() {
     hidden: { opacity: 0 },
     visible: {
       opacity: 1,
-      transition: {
-        staggerChildren: 0.1
-      }
+      transition: { staggerChildren: 0.05 }
     }
   };
 
   const itemVariants = {
-    hidden: { opacity: 0, y: 20 },
+    hidden: { opacity: 0, y: 10 },
     visible: { opacity: 1, y: 0 }
   };
 
+  const getGreeting = () => {
+    const hour = now.getHours();
+    if (hour < 12) return 'Good Morning';
+    if (hour < 18) return 'Good Afternoon';
+    return 'Good Evening';
+  };
+
   return (
-    <div className="space-y-10 font-sans pb-16">
-      <header className="flex flex-col md:flex-row md:items-center justify-between gap-4 py-4 border-b border-slate-100 mb-6">
+    <div className="space-y-8 pb-20">
+      {/* Premium Header */}
+      <header className="flex flex-col md:flex-row md:items-end justify-between gap-6 px-1">
         <motion.div 
           initial={{ opacity: 0, x: -10 }}
           animate={{ opacity: 1, x: 0 }}
-          className="space-y-1"
+          className="space-y-1.5"
         >
-          <div className="flex items-center gap-2">
-            <h1 className="text-2xl font-black text-slate-900 tracking-tighter italic font-display uppercase">Overview</h1>
-            <div className="px-2 py-0.5 bg-indigo-50 text-indigo-600 text-[8px] font-black uppercase tracking-widest rounded leading-none">System Live</div>
+          <div className="flex items-center gap-2 mb-2">
+             <span className="text-[11px] font-semibold text-app-muted tracking-widest uppercase">Operational Console</span>
+             <div className={cn("w-1 h-1 rounded-full", isDarkMode ? "bg-white/20" : "bg-slate-300")} />
+             <span className="text-[11px] font-medium text-emerald-500 tracking-wide flex items-center gap-1.5">
+               <div className="w-1.5 h-1.5 rounded-full bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.5)] animate-pulse" />
+               Nexus Live
+             </span>
           </div>
-          <p className="text-slate-400 text-[11px] font-medium tracking-tight">
-            Monitoring health for <span className="text-slate-900 font-bold">{user?.fullName.split(' ')[0]}'s</span> primary node.
-          </p>
+          <h2 className={cn("text-3xl font-semibold tracking-tight font-display", isDarkMode ? "text-white" : "text-slate-900")}>
+            {getGreeting()}, <span className="text-app-muted font-normal">{user?.fullName.split(' ')[0]}</span>
+          </h2>
+          <p className="text-app-muted text-sm font-medium leading-relaxed">System orientation complete. Summary data retrieved for current cycle.</p>
         </motion.div>
+        
         <motion.div
-           initial={{ opacity: 0 }}
-           animate={{ opacity: 1 }}
+           initial={{ opacity: 0, y: 10 }}
+           animate={{ opacity: 1, y: 0 }}
            transition={{ delay: 0.1 }}
         >
           <Link to="/campaigns/new">
-            <button className="flex items-center gap-2 px-5 py-2.5 bg-slate-900 text-white rounded-xl text-[10px] font-bold uppercase tracking-widest hover:bg-black transition-all shadow-xl shadow-slate-900/10 active:scale-95">
-              <Plus size={14} />
-              New Operation
+            <button className={cn(
+              "flex items-center gap-2 px-6 py-2.5 rounded-lg text-[13px] font-semibold transition-all shadow-sm group",
+              isDarkMode 
+                ? "bg-white text-black hover:bg-slate-100" 
+                : "bg-slate-900 text-white hover:bg-slate-800"
+            )}>
+              <Plus size={18} className="group-hover:rotate-90 transition-transform duration-500" />
+              Initial Operation
             </button>
           </Link>
         </motion.div>
       </header>
 
-      {/* KPI Cards */}
+      {/* Bento Grid Layout */}
       <motion.div 
         variants={containerVariants}
         initial="hidden"
         animate="visible"
-        className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6"
+        className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4"
       >
-        {stats.map((stat) => (
+        {stats.map((stat, i) => (
           <motion.div 
             key={stat.label} 
             variants={itemVariants}
-            className="bg-white rounded-3xl p-6 shadow-[0_8px_30px_rgb(0,0,0,0.04)] border border-slate-200/60 hover:shadow-[0_20px_40px_rgb(0,0,0,0.12)] hover:border-slate-300 transition-all duration-500 group relative overflow-hidden"
+            className={cn("group card-premium p-6 flex flex-col justify-between h-44 relative overflow-hidden transition-all duration-700 hover:-translate-y-2", isDarkMode ? "bg-app-card border-white/5 hover:border-accent/40" : "bg-white border-slate-200/60 hover:shadow-2xl hover:shadow-indigo-500/10 hover:border-indigo-100")}
           >
-            <div className="absolute top-0 right-0 w-24 h-24 bg-gradient-to-bl from-slate-50 to-transparent rounded-bl-[100px] -mr-8 -mt-8 transition-all duration-700 group-hover:bg-slate-100/50" />
-            <div className="flex items-center justify-between mb-6">
-              <div className={cn("p-2.5 rounded-xl transition-all duration-500 group-hover:scale-110", stat.color.replace('50', '500/10'))}>
-                <stat.icon size={18} strokeWidth={2.5} className="group-hover:rotate-12 transition-transform" />
+            <div className="relative z-10 flex items-start justify-between">
+              <div className={cn("p-2 rounded-xl transition-all duration-300 shadow-sm", isDarkMode ? "bg-white/5" : "bg-slate-50", stat.color)}>
+                <stat.icon size={20} strokeWidth={2.5} />
               </div>
-              <div className={cn(
-                "px-2 py-0.5 rounded-md text-[8px] font-black uppercase tracking-[0.1em] border",
-                stat.trendType === 'positive' ? 'bg-emerald-50 text-emerald-600 border-emerald-100' : 
-                stat.trendType === 'negative' ? 'bg-rose-50 text-rose-600 border-rose-100' : 
-                'bg-slate-50 text-slate-400 border-slate-100'
-              )}>
-                {stat.trend}
-              </div>
+              <div className={cn("w-12 h-12 rounded-full absolute -top-4 -right-4 blur-xl opacity-10 transition-all duration-500 group-hover:opacity-20", stat.color.replace('text-', 'bg-'))} />
             </div>
             
-            <div className="relative z-10 mt-2">
-              <h3 className="text-4xl font-black text-slate-900 tracking-tighter mb-1 font-display group-hover:-translate-y-0.5 transition-transform duration-300">
+            <div className="relative z-10 mt-4">
+              <h3 className={cn("text-3xl font-semibold tracking-tight group-hover:-translate-y-0.5 transition-all duration-300 font-display", isDarkMode ? "text-white" : "text-slate-900")}>
                 {stat.value}
               </h3>
-              <p className="text-slate-400 text-[10px] font-bold uppercase tracking-widest">{stat.label}</p>
+              <div className="flex items-center justify-between mt-2 pt-2 border-t border-transparent group-hover:border-app-border transition-all">
+                <p className="text-app-muted text-xs font-medium tracking-tight">{stat.label}</p>
+                <span className="text-[9px] font-bold text-app-muted/60 uppercase tracking-widest">{stat.description}</span>
+              </div>
             </div>
           </motion.div>
         ))}
       </motion.div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-        {/* Recent Campaigns */}
-        <div className="lg:col-span-2 space-y-6">
-          <div className="flex items-center justify-between px-1">
-            <h3 className="text-xl font-bold text-slate-900 tracking-tight">Active Initiatives</h3>
-            <Link to="/campaigns" className="text-[10px] font-bold text-slate-400 hover:text-slate-900 uppercase tracking-widest flex items-center gap-1.5 transition-all">
-              View All <ChevronRight size={12} />
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        {/* Active Initiatives Section - Large Card */}
+        <div className="lg:col-span-2 space-y-4">
+          <div className="flex items-center justify-between px-2">
+            <h3 className={cn("text-lg font-semibold tracking-tight font-display", isDarkMode ? "text-white" : "text-slate-900")}>Active Initiatives</h3>
+            <Link to="/campaigns" className="text-xs font-medium text-app-muted hover:text-accent flex items-center gap-1 transition-all group">
+              Review Pipeline <ChevronRight size={12} className="group-hover:translate-x-1 transition-transform" />
             </Link>
           </div>
           
-          {recentDisplayCampaigns.length > 0 ? (
-            <motion.div 
-              variants={containerVariants}
-              initial="hidden"
-              animate="visible"
-              className="space-y-3"
-            >
-              {recentDisplayCampaigns.map((campaign) => (
-                  <motion.div key={campaign.id} variants={itemVariants}>
-                    <Link 
-                      to={`/campaigns/${campaign.id}`}
-                      className="bg-white rounded-3xl border border-slate-200/60 p-5 flex flex-col md:flex-row md:items-center justify-between group gap-6 hover:shadow-[0_20px_40px_rgb(0,0,0,0.08)] hover:border-slate-300 transition-all duration-500"
-                    >
+          <div className="space-y-3">
+            {allCampaigns.slice(0, 3).map((campaign) => {
+               const cDeliverables = deliverables.filter(d => d.campaignId === campaign.id && !d.deleted);
+               const cCompleted = cDeliverables.filter(d => d.status === 'completed').length;
+               const cProgress = cDeliverables.length > 0 ? (cCompleted / cDeliverables.length) * 100 : 0;
+
+               return (
+                  <motion.div 
+                    key={campaign.id} 
+                    variants={itemVariants}
+                    className={cn("card-premium p-5 flex items-center justify-between group hover:border-accent/40 shadow-xl transition-all duration-500", isDarkMode ? "hover:bg-white/[0.02]" : "hover:bg-indigo-50/10")}
+                  >
+                    <div className="flex items-center gap-4 min-w-0">
+                      <div className={cn("w-10 h-10 rounded-lg flex items-center justify-center shrink-0 border transition-all duration-300 shadow-sm", isDarkMode ? "bg-white/5 border-white/10 group-hover:bg-white/10" : "bg-indigo-50/50 border-indigo-100 group-hover:bg-indigo-50")}>
+                        <Layers size={18} className="text-accent" strokeWidth={2.5} />
+                      </div>
                       <div className="min-w-0">
-                        <div className="flex items-center gap-3 mb-2">
-                          <span className="text-[10px] font-bold text-slate-500 uppercase tracking-widest bg-slate-50 px-2 py-0.5 rounded-full">{campaign.client}</span>
-                          <div className="w-1 h-1 rounded-full bg-slate-300" />
-                          <span className="text-[9px] font-bold text-slate-400 uppercase tracking-widest">{campaign.objective}</span>
-                        </div>
-                        <h4 className="font-bold text-xl text-slate-900 group-hover:translate-x-2 transition-transform duration-500 truncate font-display tracking-tight">
+                        <h4 className={cn("font-medium text-[14px] truncate transition-colors group-hover:text-accent font-display", isDarkMode ? "text-white" : "text-slate-900")}>
                           {campaign.name}
                         </h4>
-                      </div>
-                      
-                      <div className="flex items-center gap-8 shrink-0">
-                        <div className="hidden sm:block w-32 space-y-2">
-                          {(() => {
-                             const cDeliverables = deliverables.filter(d => d.campaignId === campaign.id && !d.deleted);
-                             const cCompleted = cDeliverables.filter(d => d.status === 'completed').length;
-                             const cProgress = cDeliverables.length > 0 ? (cCompleted / cDeliverables.length) * 100 : 0;
-                             return (
-                               <>
-                                 <div className="flex justify-between items-baseline">
-                                   <span className="text-[9px] font-bold text-slate-400 uppercase tracking-widest">Progress</span>
-                                   <span className="text-[10px] font-bold text-slate-900">{Math.round(cProgress)}%</span>
-                                 </div>
-                                 <div className="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden">
-                                   <motion.div 
-                                      initial={{ width: 0 }}
-                                      animate={{ width: `${cProgress}%` }}
-                                      transition={{ duration: 1.5, ease: [0.16, 1, 0.3, 1] }}
-                                      className="h-full bg-slate-900 transition-colors" 
-                                   />
-                                 </div>
-                               </>
-                             );
-                          })()}
+                        <div className="flex items-center gap-2 mt-1">
+                          <span className="text-[11px] font-medium text-app-muted tracking-wide">{campaign.client}</span>
+                          <div className={cn("w-1 h-1 rounded-full", isDarkMode ? "bg-white/10" : "bg-slate-200")} />
+                          <span className="text-[11px] font-medium text-app-muted tracking-wide">{cDeliverables.length} Operational Units</span>
                         </div>
-                        <StatusPill status={campaign.status} />
-                        <ChevronRight size={18} className="text-slate-300 group-hover:text-slate-900 transition-colors" />
                       </div>
-                    </Link>
+                    </div>
+                    
+                    <div className="flex items-center gap-8 shrink-0">
+                      <div className="hidden sm:flex flex-col items-end gap-1.5 w-24 pb-1">
+                        <div className="flex justify-between w-full mb-0.5">
+                           <span className="text-[10px] font-medium text-app-muted tracking-wide">Progress</span>
+                           <span className={cn("text-[11px] font-semibold tabular-nums", isDarkMode ? "text-white" : "text-slate-900")}>{Math.round(cProgress)}%</span>
+                        </div>
+                        <div className={cn("w-full h-1.5 rounded-full overflow-hidden shrink-0", isDarkMode ? "bg-white/5" : "bg-slate-100")}>
+                          <motion.div 
+                            initial={{ width: 0 }}
+                            animate={{ width: `${cProgress}%` }}
+                            className="h-full bg-accent transition-all duration-1000 ease-out shadow-[0_0_8px_rgba(99,102,241,0.4)]"
+                          />
+                        </div>
+                      </div>
+                      <Link to={`/campaigns/${campaign.id}`} className={cn("p-2 rounded-lg transition-all shadow-sm", isDarkMode ? "bg-white/5 text-app-muted hover:text-white hover:bg-white/10" : "bg-slate-50 text-app-muted hover:text-app-text hover:bg-slate-100")}>
+                        <ChevronRight size={16} strokeWidth={2.5} />
+                      </Link>
+                    </div>
                   </motion.div>
-              ))}
-            </motion.div>
-          ) : (
-            <div className="bg-slate-50 border border-slate-200 border-dashed rounded-2xl p-16 text-center">
-              <div className="w-12 h-12 bg-white rounded-xl flex items-center justify-center mx-auto mb-6 text-slate-300 border border-slate-100 shadow-sm">
-                <Layers size={24} />
+               );
+            })}
+            
+            {allCampaigns.length === 0 && (
+              <div className={cn("card-premium border-dashed p-16 text-center space-y-6", isDarkMode ? "bg-white/[0.02]" : "bg-white")}>
+                <div className={cn("w-16 h-16 rounded-[2rem] mx-auto flex items-center justify-center border", isDarkMode ? "bg-white/5 border-white/10" : "bg-slate-50 border-slate-200")}>
+                   <Layers size={28} className="text-app-muted/40 stroke-1" />
+                </div>
+                <div className="space-y-1.5">
+                   <h4 className={cn("text-lg font-semibold tracking-tight font-display", isDarkMode ? "text-white" : "text-slate-900")}>Begin Orchestration</h4>
+                   <p className="text-app-muted text-[13px]">No active initiatives detected in your workspace cluster.</p>
+                </div>
+                <Link to="/campaigns/new">
+                   <button className={cn("btn-primary", isDarkMode ? "bg-white text-black" : "bg-slate-900 text-white")}>Start Operation</button>
+                </Link>
               </div>
-              <h4 className="text-lg font-bold text-slate-900 mb-1">Initialize Workspace</h4>
-              <p className="text-slate-500 text-sm font-medium mb-8">Deploy your first campaign tracking module.</p>
-              <Link to="/campaigns/new">
-                <button className="px-5 py-2.5 bg-indigo-600 text-white rounded-xl text-[11px] font-semibold tracking-wide hover:bg-indigo-700 transition-all shadow-sm">Start Tracking</button>
-              </Link>
-            </div>
-          )}
+            )}
+          </div>
         </div>
 
-        {/* Activity Feed */}
-        <div className="space-y-6">
-          <div className="px-1 flex items-center justify-between">
-            <h3 className="text-lg font-bold text-slate-900 tracking-tight">Audit Stream</h3>
-            <span className="text-[9px] font-bold text-emerald-500 uppercase tracking-widest flex items-center gap-1.5">
-              <div className="w-1 h-1 rounded-full bg-emerald-500 animate-pulse" />
-              Live
-            </span>
+        {/* Audit Log Section */}
+        <div className="space-y-4">
+          <div className="px-2 flex items-center justify-between">
+            <h3 className={cn("text-lg font-semibold tracking-tight font-display", isDarkMode ? "text-white" : "text-slate-900")}>Audit Stream</h3>
+            <span className="text-xs font-medium text-app-muted tracking-wide">Latest Cycles</span>
           </div>
           
-          <motion.div 
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.5, delay: 0.2 }}
-            className="bg-white border border-slate-200/60 rounded-3xl p-6 shadow-[0_8px_30px_rgb(0,0,0,0.04)] space-y-6 relative overflow-hidden"
-          >
-            {/* Ambient Background Blur for Audit Stream */}
-            <div className="absolute top-0 right-0 w-32 h-32 bg-emerald-500/5 filter blur-[60px] pointer-events-none rounded-full" />
+          <div className={cn("card-premium p-6 space-y-6 shadow-2xl relative overflow-hidden", isDarkMode ? "bg-white/[0.02]" : "bg-white")}>
+            <div className="absolute top-0 right-0 p-4 opacity-5 pointer-events-none">
+              <Activity size={120} />
+            </div>
             
-            {recentActivitiesList.length > 0 ? (
-              <div className="space-y-6">
-                {recentActivitiesList.map((activity, idx) => {
-                  const actor = users?.find(u => u.id === activity.actorId) || { fullName: 'System', role: 'System' };
-                  const initials = actor.fullName.split(' ').map(n => n[0]).join('');
+            {activities.slice(0, 5).map((activity, idx) => {
+              const actor = users?.find(u => u.id === activity.actorId) || { fullName: 'System', initials: 'S' };
+              
+              return (
+                <div key={activity.id} className="relative pl-8 group/audit">
+                  {idx !== Math.min(activities.length, 5) - 1 && (
+                    <div className={cn("absolute left-[11px] top-8 bottom-[-24px] w-px", isDarkMode ? "bg-white/5" : "bg-slate-100")} />
+                  )}
                   
-                  return (
-                    <motion.div 
-                      key={activity.id} 
-                      initial={{ opacity: 0, y: 5 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      transition={{ delay: idx * 0.05 }}
-                      className="group relative pl-6 flex flex-col gap-2"
-                    >
-                      {/* Vertical Line */}
-                      {idx !== recentActivitiesList.length - 1 && (
-                        <div className="absolute left-[2px] top-4 bottom-[-24px] w-px bg-slate-100" />
-                      )}
-   
-                      {/* Timeline Node */}
-                      <div className="absolute left-[-2px] top-1 w-2 h-2 rounded-full border-2 border-white bg-slate-900 ring-4 ring-slate-50" />
-   
-                      <div className="flex items-center justify-between">
-                         <div className="flex items-center gap-2">
-                            <span className="text-[10px] font-bold text-slate-900 uppercase">
-                               {actor.fullName.split(' ')[0]}
-                            </span>
-                            <span className="text-[8px] font-bold text-slate-300 uppercase tracking-widest">• {activity.type.replace('_', ' ')}</span>
-                         </div>
-                         <span className="text-[9px] font-medium text-slate-400">
-                           {formatRelative(activity.timestamp)}
-                         </span>
-                      </div>
-                      <p className="text-[12px] text-slate-500 font-medium leading-relaxed group-hover:text-slate-900 transition-colors">
-                        {activity.content}
-                      </p>
-                    </motion.div>
-                  );
-                })}
-              </div>
-            ) : (
-              <div className="py-12 text-center">
-                <Activity size={24} className="mx-auto text-slate-200 mb-4 stroke-1" />
-                <p className="text-[10px] text-slate-400 font-bold uppercase tracking-widest">No activity logged</p>
+                  <div className="absolute left-0 top-1.5">
+                     <Avatar fullName={actor.fullName} initials={actor.initials} size={24} className={cn("ring-4 shadow-xl", isDarkMode ? "ring-black shadow-black/40" : "ring-white shadow-slate-200/50")} />
+                  </div>
+                  
+                  <div className="flex flex-col gap-1.5">
+                    <div className="flex items-center justify-between">
+                      <span className={cn("text-xs font-medium tracking-wide transition-colors group-hover/audit:text-accent", isDarkMode ? "text-white/90" : "text-slate-900")}>{actor.fullName}</span>
+                      <span className="text-[10px] text-app-muted font-medium tabular-nums">{formatRelative(activity.timestamp)}</span>
+                    </div>
+                    <p className="text-xs text-app-muted leading-relaxed line-clamp-2">
+                      {activity.content}
+                    </p>
+                  </div>
+                </div>
+              );
+            })}
+            
+            {activities.length === 0 && (
+              <div className="py-20 text-center text-app-muted space-y-3">
+                <div className={cn("w-10 h-10 rounded-xl border mx-auto flex items-center justify-center shadow-sm", isDarkMode ? "bg-white/5 border-white/10" : "bg-slate-50 border-slate-200")}>
+                   <Activity size={18} className="opacity-40" />
+                </div>
+                <p className="text-sm font-medium opacity-80">Registry Standby</p>
               </div>
             )}
             
-            <div className="pt-4 border-t border-slate-50 text-center">
-              <Link to="/campaigns" className="text-[10px] font-bold text-slate-400 hover:text-slate-900 uppercase tracking-widest transition-colors">
-                Event Archive
+            <div className={cn("pt-4 border-t", isDarkMode ? "border-white/5" : "border-slate-100")}>
+              <Link to="/campaigns" className="block text-center text-[9px] font-medium text-app-muted hover:text-accent uppercase tracking-[0.3em] py-2 transition-all hover:scale-105">
+                View Detailed Metadata
               </Link>
             </div>
-          </motion.div>
+          </div>
         </div>
       </div>
     </div>
-
   );
 }
 

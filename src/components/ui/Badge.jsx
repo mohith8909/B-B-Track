@@ -27,7 +27,7 @@ export function StatusPill({ status, className, variant = 'default' }) {
   if (variant === 'minimal') {
     return (
       <span className={cn(
-        "inline-flex items-center gap-1.5 text-[9px] font-black uppercase tracking-[0.2em] transition-all",
+        "inline-flex items-center gap-1.5 text-[9px] font-medium uppercase tracking-[0.2em] transition-all",
         className
       )}>
         <span className={cn(

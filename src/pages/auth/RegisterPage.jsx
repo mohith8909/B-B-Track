@@ -82,13 +82,13 @@ export default function RegisterPage() {
         </div>
         
         <div className="z-10 relative">
-          <Link to="/" className="flex items-center gap-4 mb-24 group">
-            <div className="w-14 h-14 bg-indigo-600 rounded-2xl flex items-center justify-center text-white font-black text-2xl group-hover:rotate-[15deg] transition-all duration-500 shadow-2xl shadow-indigo-600/40">
+          <Link to="/" className="flex items-center gap-5 mb-24 group">
+            <div className="w-16 h-16 bg-white rounded-3xl flex items-center justify-center text-black font-medium text-2xl group-hover:rotate-[15deg] transition-all duration-500 shadow-2xl shadow-indigo-600/20 ring-1 ring-white/10">
               <Zap size={32} fill="currentColor" />
             </div>
             <div className="flex flex-col">
-              <span className="text-white text-3xl font-black tracking-tighter block leading-none">AdTrack.</span>
-              <span className="text-[10px] font-black text-indigo-500/60 uppercase tracking-[0.2em] mt-2">Enterprise OS</span>
+              <span className="text-white text-4xl font-black tracking-tighter block leading-none">BRANDTOM.</span>
+              <span className="text-[12px] font-black text-indigo-400 uppercase tracking-[0.3em] mt-3">BRANDTER INDIA</span>
             </div>
           </Link>
           

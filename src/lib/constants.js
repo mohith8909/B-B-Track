@@ -17,7 +17,7 @@ export const STATUS_CONFIG = {
   [STATUSES.PENDING_APPROVAL]: { label: 'In Review', classes: 'bg-amber-50 text-amber-700 border-amber-200/50 ring-1 ring-amber-500/10', dotColor: 'bg-amber-500' },
   [STATUSES.APPROVED]: { label: 'Approved', classes: 'bg-emerald-50 text-emerald-700 border-emerald-200/50 ring-1 ring-emerald-500/10', dotColor: 'bg-emerald-500' },
   [STATUSES.LIVE]: { label: 'Live', classes: 'bg-rose-50 text-rose-700 border-rose-200/50 ring-1 ring-rose-500/10', hasDot: true },
-  [STATUSES.COMPLETED]: { label: 'Completed', classes: 'bg-emerald-500 text-white border-emerald-600 shadow-sm font-black', dotColor: 'bg-white/50' },
+  [STATUSES.COMPLETED]: { label: 'Completed', classes: 'bg-emerald-500 text-white border-emerald-600 shadow-sm font-medium', dotColor: 'bg-white/50' },
   [STATUSES.ON_HOLD]: { label: 'On Hold', classes: 'bg-slate-800 text-slate-100 border-slate-900', dotColor: 'bg-slate-400' },
   [STATUSES.CANCELLED]: { label: 'Cancelled', classes: 'bg-red-50 text-red-600 border-red-200/50', dotColor: 'bg-red-300' },
   [STATUSES.DRAFT]: { label: 'Draft', classes: 'bg-white text-slate-400 border-slate-200', dotColor: 'bg-slate-200' },

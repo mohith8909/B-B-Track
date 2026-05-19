@@ -90,7 +90,7 @@ export default function AdminPage() {
           <div className="flex items-center gap-4">
             <div className="w-1.5 h-8 bg-rose-600 rounded-full" />
             <div>
-              <h1 className="text-5xl font-black text-slate-900 tracking-tighter italic font-display uppercase leading-none">Admin Console</h1>
+              <h1 className="text-5xl font-medium text-slate-900 tracking-tighter italic font-display uppercase leading-none">Admin Console</h1>
               <div className="flex items-center gap-3 mt-3">
                 <div className="px-3 py-1 bg-rose-50 text-rose-600 text-[8px] font-black uppercase tracking-widest rounded leading-none border border-rose-100">Restricted Access</div>
               </div>

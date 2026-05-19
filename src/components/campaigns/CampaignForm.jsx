@@ -46,7 +46,7 @@ export default function CampaignForm({ onSave, onCancel, initialData }) {
         <Icon size={18} className="text-slate-900" />
       </div>
       <div>
-        <h4 className="text-[10px] font-black text-slate-900 uppercase tracking-[0.2em]">{title}</h4>
+        <h4 className="text-[10px] font-medium text-slate-900 uppercase tracking-[0.2em]">{title}</h4>
         <p className="text-[9px] font-bold text-slate-400 uppercase tracking-widest mt-0.5">{subtitle}</p>
       </div>
     </div>

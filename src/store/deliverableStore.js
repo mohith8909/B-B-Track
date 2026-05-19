@@ -11,7 +11,8 @@ import {
   setDoc,
   serverTimestamp
 } from 'firebase/firestore';
-import { db, handleFirestoreError, OperationType } from '../lib/firebase';
+import { ref, uploadBytes, getDownloadURL, deleteObject } from 'firebase/storage';
+import { db, storage, handleFirestoreError, OperationType } from '../lib/firebase';
 
 export const useDeliverableStore = create((set, get) => ({
   deliverables: [],
@@ -152,6 +153,27 @@ export const useDeliverableStore = create((set, get) => ({
       await setDoc(doc(db, 'activities', activityId), activity);
     } catch (error) {
       handleFirestoreError(error, OperationType.CREATE, `activities/${activityId}`);
+    }
+  },
+
+  uploadAsset: async (file, path) => {
+    try {
+      const storageRef = ref(storage, path);
+      const snapshot = await uploadBytes(storageRef, file);
+      const url = await getDownloadURL(snapshot.ref);
+      return url;
+    } catch (error) {
+      handleFirestoreError(error, OperationType.WRITE, `storage/${path}`);
+    }
+  },
+
+  removeAssetFile: async (path) => {
+    try {
+      const storageRef = ref(storage, path);
+      await deleteObject(storageRef);
+    } catch (error) {
+      console.error('Storage removal failed:', error);
+      // We don't necessarily want to block if deletion fails
     }
   }
 }));
