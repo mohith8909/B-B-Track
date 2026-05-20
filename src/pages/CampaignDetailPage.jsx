@@ -39,6 +39,8 @@ export default function CampaignDetailPage() {
   const [activeTab, setActiveTab] = useState('deliverables');
   const [groupBy, setGroupBy] = useState('none'); // 'none' or 'channel'
   const [viewMode, setViewMode] = useState('list'); // 'list' or 'gallery' (if in deliverables tab)
+  const [registryViewMode, setRegistryViewMode] = useState('table'); // 'table' | 'kanban' | 'gantt'
+  const [editingCell, setEditingCell] = useState(null); // { id, field }
   const [isAddDeliverableOpen, setIsAddDeliverableOpen] = useState(false);
   const [isEditCampaignOpen, setIsEditCampaignOpen] = useState(false);
   const [editingDeliverable, setEditingDeliverable] = useState(null);
@@ -54,6 +56,7 @@ export default function CampaignDetailPage() {
   const [viewingAsset, setViewingAsset] = useState(null);
   const [viewingAudit, setViewingAudit] = useState(null);
   const [assetSearch, setAssetSearch] = useState('');
+  const [selectedMetricFilter, setSelectedMetricFilter] = useState('all'); // all, audit, approved, risk
   const [assetTypeFilter, setAssetTypeFilter] = useState('all'); // all, image, document, other
   const [assetSort, setAssetSort] = useState('newest'); // newest, oldest, name, size
   const [selectedAssets, setSelectedAssets] = useState([]);
@@ -65,6 +68,15 @@ export default function CampaignDetailPage() {
   
   const filteredAssets = useMemo(() => {
     let filtered = [...campaignDeliverables];
+
+    // Selected Telemetry Metric Quick Filters
+    if (selectedMetricFilter === 'audit') {
+      filtered = filtered.filter(d => d.status === 'draft' || d.status === 'in_progress' || d.status === 'review' || d.status === 'pending_approval');
+    } else if (selectedMetricFilter === 'approved') {
+      filtered = filtered.filter(d => d.status === 'completed' || d.status === 'approved' || d.status === 'live' || d.status === 'active');
+    } else if (selectedMetricFilter === 'risk') {
+      filtered = filtered.filter(d => d.status === 'on_hold' || d.status === 'cancelled' || d.creativeStatus === 'rejected');
+    }
 
     // Search
     if (assetSearch) {
@@ -101,7 +113,7 @@ export default function CampaignDetailPage() {
     });
 
     return filtered;
-  }, [campaignDeliverables, assetSearch, assetTypeFilter, assetSort]);
+  }, [campaignDeliverables, assetSearch, assetTypeFilter, assetSort, selectedMetricFilter]);
 
   const groupedDeliverables = useMemo(() => {
     if (groupBy === 'none') return { 'All Assets': filteredAssets };
@@ -322,7 +334,13 @@ export default function CampaignDetailPage() {
                 <ArrowLeft size={12} className="group-hover:-translate-x-0.5 transition-transform" /> Back
               </button>
               <div className={cn("w-1 h-1 rounded-full", isDarkMode ? "bg-slate-800" : "bg-slate-200")} />
-              <span className="text-[11px] font-semibold text-indigo-500 tracking-wide leading-none uppercase">Command Hub</span>
+              <div className={cn("flex items-center gap-1.5 px-1.5 py-0.5 text-[7px] font-black uppercase tracking-widest rounded leading-none border", isDarkMode ? "bg-indigo-500/10 text-indigo-400 border-indigo-500/20" : "bg-indigo-50 text-indigo-600 border-indigo-100")}>
+                <span className="relative flex h-1 w-1">
+                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-indigo-400 opacity-75"></span>
+                  <span className="relative inline-flex rounded-full h-1 w-1 bg-indigo-500"></span>
+                </span>
+                Command Hub Live
+              </div>
             </div>
             <div className="flex items-center gap-3 flex-wrap">
               <h1 className={cn("text-xl font-bold tracking-tight font-display leading-none", isDarkMode ? "text-white" : "text-slate-900")}>{campaign.name}</h1>
@@ -400,86 +418,152 @@ export default function CampaignDetailPage() {
             {/* Delivery Intelligence Overview */}
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 px-1">
               {[
-                { label: 'Network Assets', value: campaignDeliverables.length, sub: 'Production Quota', icon: List, color: 'text-white', bg: 'bg-white/5' },
-                { label: 'Audit Queue', value: campaignDeliverables.filter(d => d.status === 'draft' || d.status === 'in_progress').length, sub: 'Needs Verification', icon: Clock, color: 'text-amber-400', bg: 'bg-amber-400/10' },
-                { label: 'Approved Nodes', value: campaignDeliverables.filter(d => d.status === 'completed' || d.status === 'approved').length, sub: 'Finalized Matrix', icon: ShieldCheck, color: 'text-emerald-400', bg: 'bg-emerald-400/10' },
-                { label: 'Risk Factors', value: campaignDeliverables.filter(d => d.status === 'on_hold' || d.creativeStatus === 'rejected').length, sub: 'Manual Override', icon: Zap, color: 'text-rose-400', bg: 'bg-rose-400/10' },
-              ].map((stat, i) => (
-                <motion.div 
-                  key={i} 
-                  initial={{ opacity: 0, y: 10 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ delay: i * 0.05 }}
-                  className={cn(
-                    "backdrop-blur-md p-4 rounded-2xl border border-app-border transition-all group shadow-xl relative overflow-hidden",
-                    isDarkMode ? "bg-slate-900/40 hover:border-white/10" : "bg-white/80 border-slate-200/50 hover:border-slate-300"
-                  )}
-                >
-                  <div className="flex items-center gap-4 relative z-10">
-                    <div className={cn("p-2 rounded-lg transition-all shadow-inner border border-white/5 shrink-0", stat.bg, stat.color)}>
-                      <stat.icon size={16} strokeWidth={2.5} />
+                { id: 'all', label: 'Network Assets', value: campaignDeliverables.length, sub: 'Production Quota', icon: List, color: isDarkMode ? 'text-white' : 'text-slate-950', bg: isDarkMode ? 'bg-white/10' : 'bg-slate-100' },
+                { id: 'audit', label: 'Audit Queue', value: campaignDeliverables.filter(d => d.status === 'draft' || d.status === 'in_progress' || d.status === 'review' || d.status === 'pending_approval').length, sub: 'Needs Verification', icon: Clock, color: 'text-amber-400', bg: 'bg-amber-400/10' },
+                { id: 'approved', label: 'Approved Nodes', value: campaignDeliverables.filter(d => d.status === 'completed' || d.status === 'approved' || d.status === 'live' || d.status === 'active').length, sub: 'Finalized Matrix', icon: ShieldCheck, color: 'text-emerald-400', bg: 'bg-emerald-400/10' },
+                { id: 'risk', label: 'Risk Factors', value: campaignDeliverables.filter(d => d.status === 'on_hold' || d.status === 'cancelled' || d.creativeStatus === 'rejected').length, sub: 'Manual Override', icon: Zap, color: 'text-rose-400', bg: 'bg-rose-400/10' },
+              ].map((stat, i) => {
+                const isActive = selectedMetricFilter === stat.id;
+                return (
+                  <motion.div 
+                    key={stat.id} 
+                    initial={{ opacity: 0, y: 10 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ delay: i * 0.05 }}
+                    onClick={() => setSelectedMetricFilter(isActive ? 'all' : stat.id)}
+                    className={cn(
+                      "cursor-pointer backdrop-blur-md p-4 rounded-2xl border transition-all group shadow-md relative overflow-hidden select-none",
+                      isActive 
+                        ? (isDarkMode ? "bg-indigo-950/40 border-indigo-500 ring-1 ring-indigo-500 shadow-indigo-500/10 scale-[1.02]" : "bg-indigo-50 border-indigo-400 ring-1 ring-indigo-400 shadow-indigo-100 scale-[1.02]")
+                        : (isDarkMode ? "bg-slate-900/40 border-app-border hover:border-white/10 hover:bg-slate-900/60" : "bg-white/80 border-slate-200/50 hover:border-slate-300 hover:bg-white")
+                    )}
+                  >
+                    <div className="flex items-center gap-4 relative z-10">
+                      <div className={cn("p-2 rounded-lg transition-all shadow-inner border border-white/5 shrink-0", stat.bg, stat.color)}>
+                        <stat.icon size={16} strokeWidth={2.5} />
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <h4 className={cn("text-[8px] font-semibold uppercase tracking-[0.15em] mb-0.5", isDarkMode ? "text-slate-400" : "text-slate-500")}>
+                          {stat.label}
+                        </h4>
+                        <div className="flex items-baseline gap-2">
+                          <p className={cn("text-xl font-black leading-none tracking-tight", isDarkMode ? "text-white" : "text-slate-950")}>
+                            {stat.value}
+                          </p>
+                          <span className={cn("text-[7px] font-bold uppercase tracking-wider truncate", isDarkMode ? "text-slate-500" : "text-slate-400")}>
+                            {stat.sub}
+                          </span>
+                        </div>
+                      </div>
                     </div>
-                    <div className="min-w-0">
-                      <h4 className="text-[8px] font-medium text-slate-500 uppercase tracking-[0.15em] mb-0.5">{stat.label}</h4>
-                      <p className="text-xl font-bold text-white leading-none tracking-tight">{stat.value}</p>
-                    </div>
-                  </div>
-                </motion.div>
-              ))}
+                    {/* Subtle micro indicator line at top of active card */}
+                    {isActive && (
+                      <div className="absolute top-0 inset-x-0 h-0.5 bg-indigo-500" />
+                    )}
+                  </motion.div>
+                );
+              })}
             </div>
 
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 px-1 pt-6">
-               <div className="flex items-center gap-4">
-                 <div className="w-1.5 h-6 bg-indigo-500 rounded-full" />
-                 <h3 className={cn("text-lg font-bold tracking-tight uppercase", isDarkMode ? "text-white" : "text-slate-900")}>Regulatory Registry</h3>
-                 <div className={cn("hidden md:block px-2 py-0.5 text-[8px] font-bold uppercase tracking-widest rounded border", isDarkMode ? "bg-white/5 text-slate-400 border-white/10" : "bg-slate-100 text-slate-500 border-slate-200")}>v4.2.0_SECURE</div>
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 px-1 pt-8 pb-4 relative">
+               <div className="absolute inset-0 bg-gradient-to-r from-indigo-500/5 to-transparent blur-2xl pointer-events-none" />
+               <div className="flex items-center gap-4 relative z-10">
+                 <div className="w-2 h-8 bg-indigo-500 rounded-full shadow-[0_0_15px_rgba(99,102,241,0.5)]" />
+                 <div>
+                   <h3 className={cn("text-2xl font-black tracking-tighter italic font-display uppercase leading-none", isDarkMode ? "text-white" : "text-slate-900")}>Regulatory Registry</h3>
+                   <div className="flex items-center gap-2 mt-1.5 opacity-80">
+                     <div className={cn("flex items-center gap-1.5 px-2 py-0.5 text-[8px] font-black uppercase tracking-widest rounded border", isDarkMode ? "bg-emerald-500/10 text-emerald-400 border-emerald-500/20" : "bg-emerald-50 text-emerald-600 border-emerald-100")}>
+                        <span className="relative flex h-1 w-1">
+                          <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+                          <span className="relative inline-flex rounded-full h-1 w-1 bg-emerald-500"></span>
+                        </span>
+                        Protocol active
+                      </div>
+                     <span className={cn("px-2 py-0.5 text-[8px] font-black uppercase tracking-widest rounded border", isDarkMode ? "bg-white/5 text-slate-400 border-white/10" : "bg-slate-100 text-slate-500 border-slate-200")}>v4.2.0_SECURE</span>
+                     {selectedMetricFilter !== 'all' && (
+                       <button
+                         onClick={() => setSelectedMetricFilter('all')}
+                         className="flex items-center gap-1.5 px-2 py-0.5 text-[8px] font-black tracking-widest rounded border bg-indigo-500/10 text-indigo-400 border-indigo-500/20 hover:bg-indigo-500/25 transition-all select-none animate-pulse uppercase"
+                       >
+                         Filter: <span className="underline font-black">{selectedMetricFilter}</span> ×
+                       </button>
+                     )}
+                   </div>
+                 </div>
                </div>
                
-               <div className="flex flex-wrap items-center gap-3">
-                 <div className="relative">
-                   <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 text-app-muted" size={11} />
+               <div className="flex flex-wrap items-center gap-3 relative z-10">
+                 <div className="relative group">
+                   <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-indigo-500 transition-colors" size={14} />
                    <input 
                      type="text" 
-                     placeholder="Search Registry..."
+                     placeholder="Search Database..."
                      value={assetSearch}
                      onChange={(e) => setAssetSearch(e.target.value)}
-                     className={cn("pl-8 pr-3 py-1.5 border rounded-lg text-[9px] font-bold focus:outline-none focus:border-indigo-500/50 transition-all w-28 md:w-44", isDarkMode ? "bg-black/40 border-white/5 text-white" : "bg-white border-slate-200 text-slate-900 shadow-sm")}
+                     className={cn("pl-9 pr-4 py-2.5 rounded-xl border text-xs font-bold focus:outline-none focus:ring-2 transition-all w-36 md:w-56 shadow-sm", isDarkMode ? "bg-black/40 border-white/10 text-white focus:ring-indigo-500/30 focus:border-indigo-500/50" : "bg-white border-slate-200 text-slate-900 shadow-sm focus:ring-indigo-500/10 focus:border-indigo-400")}
                    />
                  </div>
 
-                 <div className={cn("hidden lg:flex items-center gap-1.5 p-1 rounded-lg border", isDarkMode ? "bg-black/40 border-white/5" : "bg-slate-50 border-slate-200")}>
-                   <button 
-                     onClick={() => setGroupBy('none')}
-                     className={cn(
-                       "px-3 py-1.5 rounded-md text-[9px] font-bold uppercase tracking-wider transition-all",
-                       groupBy === 'none' ? (isDarkMode ? "bg-white text-black shadow-lg" : "bg-black text-white shadow-md") : "text-app-muted hover:text-app-text"
-                     )}
-                   >
-                     Flat
-                   </button>
-                   <button 
-                     onClick={() => setGroupBy('channel')}
-                     className={cn(
-                       "px-3 py-1.5 rounded-md text-[9px] font-bold uppercase tracking-wider transition-all",
-                       groupBy === 'channel' ? (isDarkMode ? "bg-white text-black shadow-lg" : "bg-black text-white shadow-md") : "text-app-muted hover:text-app-text"
-                     )}
-                   >
-                     Channels
-                   </button>
+                 {/* Monday.com dynamic view toggle bar */}
+                 <div className={cn("flex items-center p-1 rounded-xl border shadow-sm", isDarkMode ? "bg-black/60 border-white/10" : "bg-slate-100 border-slate-200")}>
+                   {[
+                     { mode: 'table', label: 'Table', icon: List },
+                     { mode: 'kanban', label: 'Board', icon: Layers },
+                     { mode: 'gantt', label: 'Timeline', icon: Calendar }
+                   ].map(btn => (
+                     <button
+                       key={btn.mode}
+                       onClick={() => setRegistryViewMode(btn.mode)}
+                       className={cn(
+                         "flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[9px] font-black uppercase tracking-[0.1em] transition-all duration-300",
+                         registryViewMode === btn.mode
+                           ? (isDarkMode ? "bg-white text-black shadow-md font-bold" : "bg-white text-indigo-700 shadow-sm font-bold")
+                           : "text-slate-400 hover:text-slate-600 dark:text-slate-500 dark:hover:text-slate-300"
+                       )}
+                       title={`${btn.label} Mode`}
+                     >
+                       <btn.icon size={11} strokeWidth={2.5} />
+                       <span className="hidden sm:inline">{btn.label}</span>
+                     </button>
+                   ))}
                  </div>
+
+                 {/* Operational Group Selectors (Active only in Table Mode) */}
+                 {registryViewMode === 'table' && (
+                   <div className={cn("hidden lg:flex items-center p-1 rounded-xl border shadow-sm", isDarkMode ? "bg-black/60 border-white/10" : "bg-slate-100 border-slate-200")}>
+                     <button 
+                       onClick={() => setGroupBy('none')}
+                       className={cn(
+                         "px-4 py-2 rounded-lg text-[9px] font-black uppercase tracking-[0.1em] transition-all duration-300",
+                         groupBy === 'none' ? (isDarkMode ? "bg-white text-black shadow-md" : "bg-white text-indigo-700 shadow-sm") : "text-app-muted hover:text-app-text"
+                       )}
+                     >
+                       Linear
+                     </button>
+                     <button 
+                       onClick={() => setGroupBy('channel')}
+                       className={cn(
+                         "px-4 py-2 rounded-lg text-[9px] font-black uppercase tracking-[0.1em] transition-all duration-300",
+                         groupBy === 'channel' ? (isDarkMode ? "bg-white text-black shadow-md" : "bg-white text-indigo-700 shadow-sm") : "text-app-muted hover:text-app-text"
+                       )}
+                     >
+                       Vector
+                     </button>
+                   </div>
+                 )}
                  <button 
                    onClick={() => setIsAddDeliverableOpen(true)}
-                   className="flex items-center gap-2 px-4 py-2 bg-indigo-600 text-white rounded-lg text-[9px] font-bold uppercase tracking-widest hover:bg-indigo-700 shadow-xl shadow-indigo-500/10 active:scale-95 transition-all"
+                   className={cn("flex items-center gap-2 px-6 py-2.5 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all shadow-xl active:scale-95", isDarkMode ? "bg-indigo-500 text-white hover:bg-indigo-400 shadow-indigo-500/20" : "bg-indigo-600 text-white hover:bg-indigo-500 shadow-indigo-600/20")}
                  >
-                   <Plus size={14} strokeWidth={2.5} />
-                   Add Asset
+                   <Plus size={16} strokeWidth={3} />
+                   Inject Node
                  </button>
                </div>
             </div>
             
             {campaignDeliverables.length > 0 ? (
               <div className="space-y-12 pb-12">
-                {Object.entries(groupedDeliverables).map(([groupName, groupAssets]) => (
+                {registryViewMode === 'table' && Object.entries(groupedDeliverables).map(([groupName, groupAssets]) => (
                   <div key={groupName} className="space-y-5">
                     {groupBy !== 'none' && (
                       <div className="flex items-center gap-6 px-1">
@@ -491,103 +575,230 @@ export default function CampaignDetailPage() {
                       </div>
                     )}
                     <div className={cn(
-                      "backdrop-blur-2xl border rounded-2xl overflow-hidden shadow-2xl",
-                      isDarkMode ? "bg-slate-900/40 border-white/5" : "bg-white border-slate-200 shadow-slate-200/20"
+                      "backdrop-blur-2xl border rounded-3xl overflow-hidden shadow-2xl transition-all duration-500",
+                      isDarkMode ? "bg-slate-900/40 border-white/10" : "bg-white border-slate-200 shadow-slate-200/50"
                     )}>
-                      <table className="w-full text-left">
+                      <table className="w-full text-left border-collapse">
                         <thead>
-                          <tr className={cn("border-b", isDarkMode ? "border-white/5 bg-white/[0.02]" : "border-slate-200 bg-slate-50")}>
-                            <th className="px-4 py-3 text-[10px] font-bold text-app-muted uppercase tracking-wider">Asset / ID</th>
-                            <th className="px-4 py-3 text-[10px] font-bold text-app-muted uppercase tracking-wider">Status</th>
-                            <th className="px-4 py-3 text-[10px] font-bold text-app-muted uppercase tracking-wider">Protocol</th>
-                            <th className="px-4 py-3 text-[10px] font-bold text-app-muted uppercase tracking-wider">Timeline</th>
-                            <th className="px-4 py-3 text-[10px] font-bold text-app-muted uppercase tracking-wider">Owner</th>
-                            <th className="px-4 py-3"></th>
+                          <tr className={cn("border-b", isDarkMode ? "border-white/10 bg-white/[0.02]" : "border-slate-200 bg-slate-50")}>
+                            <th className="px-6 py-4 text-[10px] font-black text-slate-400 uppercase tracking-widest">Asset Name & ID</th>
+                            <th className="px-6 py-4 text-[10px] font-black text-slate-400 uppercase tracking-widest text-center">Priority</th>
+                            <th className="px-6 py-4 text-[10px] font-black text-slate-400 uppercase tracking-widest">Op Status</th>
+                            <th className="px-6 py-4 text-[10px] font-black text-slate-400 uppercase tracking-widest">Protocol Matrix</th>
+                            <th className="px-6 py-4 text-[10px] font-black text-slate-400 uppercase tracking-widest">Timeline</th>
+                            <th className="px-6 py-4 text-[10px] font-black text-slate-400 uppercase tracking-widest">Assigned Operator</th>
+                            <th className="px-6 py-4"></th>
                           </tr>
                         </thead>
-                        <tbody className={cn("divide-y", isDarkMode ? "divide-white/5" : "divide-slate-200")}>
+                        <tbody className="divide-y divide-slate-100 dark:divide-white/5">
                           <AnimatePresence mode="popLayout">
                             {groupAssets.map((d, index) => {
                               const owner = users.find(u => u.id === d.assignedTo);
+                              const isOverdue = new Date(d.dueDate) < new Date() && d.status !== 'completed' && d.status !== 'approved';
                               return (
                                 <motion.tr 
                                   key={d.id}
                                   layout
-                                  initial={{ opacity: 0, x: -10 }}
-                                  animate={{ opacity: 1, x: 0 }}
+                                  initial={{ opacity: 0, y: 10 }}
+                                  animate={{ opacity: 1, y: 0 }}
                                   transition={{ delay: index * 0.05 }}
-                                  className={cn("group transition-colors cursor-pointer", isDarkMode ? "hover:bg-white/[0.02]" : "hover:bg-slate-50")}
+                                  className={cn("group transition-all duration-300 cursor-pointer relative", isDarkMode ? "hover:bg-white/[0.04]" : "hover:bg-slate-50")}
                                   onClick={() => setViewingAsset(d)}
                                 >
-                                  <td className="px-4 py-3">
-                                    <div className="flex items-center gap-3">
+                                  <td className="px-6 py-4 relative">
+                                    <div className={cn(
+                                       "absolute left-0 top-0 bottom-0 w-1",
+                                       PRIORITY_CONFIG[d.priority]?.bgColor || "bg-transparent",
+                                       isDarkMode ? PRIORITY_CONFIG[d.priority]?.color : ""
+                                    )} />
+                                    <div className="flex items-center gap-4">
                                       <div className="relative shrink-0">
-                                        <div className={cn("w-8 h-8 rounded-md border flex items-center justify-center overflow-hidden", isDarkMode ? "bg-slate-900 border-white/10" : "bg-slate-100 border-slate-200")}>
+                                        <div className={cn("w-10 h-10 rounded-[10px] border flex items-center justify-center overflow-hidden shadow-sm transition-transform duration-500 group-hover:scale-110", isDarkMode ? "bg-black/60 border-white/10" : "bg-slate-100 border-slate-200")}>
                                           {d.creativeUrl && (d.creativeUrl.match(/\.(jpeg|jpg|gif|png|webp|svg)/i) || d.creativeUrl.startsWith('data:image')) ? (
-                                            <img src={d.creativeUrl} alt="" className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
+                                            <img src={d.creativeUrl} alt="" className="w-full h-full object-cover" />
                                           ) : (
-                                            <ImageIcon size={16} className={isDarkMode ? "text-slate-700" : "text-slate-400"} />
+                                            <ImageIcon size={18} className={isDarkMode ? "text-slate-600" : "text-slate-400"} />
                                           )}
                                         </div>
                                       </div>
                                       <div className="min-w-0">
-                                        <div className={cn("text-[12px] font-semibold tracking-tight truncate group-hover:text-indigo-400 transition-colors", isDarkMode ? "text-white" : "text-slate-900")}>{d.title}</div>
-                                        <div className="flex items-center gap-2 mt-1">
-                                          <span className="text-[9px] font-medium text-app-muted">
+                                        <div className={cn("text-[13px] font-black tracking-tight truncate group-hover:text-indigo-500 transition-colors duration-300 font-display", isDarkMode ? "text-white" : "text-slate-900")}>
+                                          {d.title}
+                                          {isOverdue && <span className="ml-2 inline-block w-2.5 h-2.5 rounded-full bg-rose-500 animate-pulse" title="Overdue Protocol" />}
+                                        </div>
+                                        <div className="flex items-center gap-2 mt-1.5 opacity-80 group-hover:opacity-100 transition-opacity">
+                                          <div className={cn("px-1.5 py-0.5 rounded-[4px] border text-[8px] font-black uppercase tracking-widest", isDarkMode ? "bg-white/5 border-white/10 text-slate-400" : "bg-white border-slate-200 text-slate-500 shadow-sm")}>
                                             {CHANNEL_CONFIG[d.channel]?.label || d.channel}
+                                          </div>
+                                          <span className="text-[9px] font-black uppercase tracking-widest text-slate-400/60 font-mono">
+                                            #{d.id.substring(0, 6)}
                                           </span>
-                                          <span className="text-[9px] text-app-muted/60 font-mono">#{d.id.substring(0, 6)}</span>
                                         </div>
                                       </div>
                                     </div>
                                   </td>
-                                  <td className="px-4 py-3">
-                                    <StatusPill status={d.status} className="scale-75 origin-left" />
+                                  <td 
+                                    className="px-6 py-4 text-center cursor-pointer relative"
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      setEditingCell(editingCell?.id === d.id && editingCell?.field === 'priority' ? null : { id: d.id, field: 'priority' });
+                                    }}
+                                  >
+                                    <span className={cn(
+                                       "inline-block px-2.5 py-1 rounded-md text-[9px] font-black uppercase tracking-widest border shadow-sm hover:scale-105 transition-all",
+                                       PRIORITY_CONFIG[d.priority]?.bgColor,
+                                       PRIORITY_CONFIG[d.priority]?.color,
+                                       "border-transparent"
+                                    )}>
+                                       {d.priority} priority
+                                    </span>
+                                    {editingCell?.id === d.id && editingCell?.field === 'priority' && (
+                                      <div className={cn("absolute z-50 mt-1 left-1/2 -translate-x-1/2 w-32 rounded-xl shadow-xl border p-1 text-left", isDarkMode ? "bg-slate-950 border-white/10" : "bg-white border-slate-200")}>
+                                        {['low', 'medium', 'high', 'critical'].map(p => (
+                                          <button
+                                            key={p}
+                                            onClick={(e) => {
+                                              e.stopPropagation();
+                                              useDeliverableStore.getState().updateDeliverable(d.id, { priority: p }, user?.id);
+                                              toast.success(`Priority updated to ${p}`);
+                                              setEditingCell(null);
+                                            }}
+                                            className={cn(
+                                              "w-full text-left px-3 py-1.5 text-[9px] font-black uppercase tracking-widest rounded-lg transition-colors",
+                                              PRIORITY_CONFIG[p]?.bgColor,
+                                              PRIORITY_CONFIG[p]?.color,
+                                              "hover:brightness-95 dark:hover:brightness-110 mb-0.5 last:mb-0"
+                                            )}
+                                          >
+                                            {p}
+                                          </button>
+                                        ))}
+                                      </div>
+                                    )}
                                   </td>
-                                  <td className="px-4 py-3">
-                                    <div className="flex items-center gap-3">
-                                       <div className="flex gap-1.5">
+                                  <td 
+                                    className="px-6 py-4 cursor-pointer relative"
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      setEditingCell(editingCell?.id === d.id && editingCell?.field === 'status' ? null : { id: d.id, field: 'status' });
+                                    }}
+                                  >
+                                    <div className="flex justify-start transition-all hover:scale-105 duration-200">
+                                      <StatusPill status={d.status} className="scale-90 origin-left shadow-sm" />
+                                    </div>
+                                    {editingCell?.id === d.id && editingCell?.field === 'status' && (
+                                      <div className={cn("absolute z-50 mt-1 left-6 w-48 rounded-xl shadow-2xl border p-1.5 text-left max-h-60 overflow-y-auto", isDarkMode ? "bg-slate-950 border-white/10" : "bg-white border-slate-200")}>
+                                        {Object.entries(STATUS_CONFIG).map(([sKey, sConf]) => (
+                                          <button
+                                            key={sKey}
+                                            onClick={(e) => {
+                                              e.stopPropagation();
+                                              useDeliverableStore.getState().updateDeliverable(d.id, { status: sKey }, user?.id);
+                                              toast.success(`Status updated to ${sConf.label}`);
+                                              setEditingCell(null);
+                                            }}
+                                            className={cn(
+                                              "flex items-center justify-between w-full text-left px-2.5 py-1.5 text-[9px] font-black uppercase tracking-widest rounded-lg transition-colors hover:bg-slate-100 dark:hover:bg-white/10 mb-0.5 last:mb-0",
+                                              sConf.color
+                                            )}
+                                          >
+                                            <span>{sConf.label}</span>
+                                            {d.status === sKey && <Check size={10} strokeWidth={3} className="text-current" />}
+                                          </button>
+                                        ))}
+                                      </div>
+                                    )}
+                                  </td>
+                                  <td className="px-6 py-4">
+                                    <div className="flex items-center gap-3 w-max">
+                                       <div className={cn("flex items-center p-1.5 rounded-lg border", isDarkMode ? "bg-black/40 border-white/10" : "bg-slate-50 border-slate-200")}>
                                           <div 
-                                            className={cn("w-2 h-2 rounded-full", d.approvalStatus === 'approved' ? "bg-emerald-500" : d.approvalStatus === 'rejected' ? "bg-rose-500" : "bg-slate-700")}
-                                            title="Risk Analysis Matrix"
-                                          />
-                                          <div 
-                                            className={cn("w-2 h-2 rounded-full", d.creativeStatus === 'approved' ? "bg-indigo-500" : d.creativeStatus === 'rejected' ? "bg-rose-500" : "bg-slate-700")}
+                                            className={cn("w-6 h-6 rounded-md flex items-center justify-center transition-colors relative", d.creativeStatus === 'approved' ? "bg-indigo-500 text-white shadow-[0_0_10px_rgba(99,102,241,0.5)]" : d.creativeStatus === 'rejected' ? "bg-rose-500 text-white" : isDarkMode ? "bg-white/5 text-slate-500" : "bg-white text-slate-300 shadow-sm")}
                                             title="Creative Precision Node"
-                                          />
+                                          >
+                                            <Edit3 size={10} strokeWidth={3} />
+                                          </div>
+                                          <div className={cn("w-4 h-px", isDarkMode ? "bg-white/10" : "bg-slate-300")} />
+                                          <div 
+                                            className={cn("w-6 h-6 rounded-md flex items-center justify-center transition-colors relative", d.approvalStatus === 'approved' ? "bg-emerald-500 text-white shadow-[0_0_10px_rgba(16,185,129,0.5)]" : d.approvalStatus === 'rejected' ? "bg-rose-500 text-white" : isDarkMode ? "bg-white/5 text-slate-500" : "bg-white text-slate-300 shadow-sm")}
+                                            title="Risk Analysis Matrix / Compliance"
+                                          >
+                                            <ShieldCheck size={12} strokeWidth={3} />
+                                          </div>
                                        </div>
-                                       <span className="text-[10px] font-medium text-slate-400">v4 Sync</span>
+                                       <span className={cn("text-[9px] font-black uppercase tracking-widest", isDarkMode ? "text-slate-500" : "text-slate-400")}>Protocol v4</span>
                                     </div>
                                   </td>
-                                  <td className="px-4 py-3">
-                                      <div className="flex items-center gap-1.5 text-[11px] text-slate-400">
-                                        <Clock size={12} className="text-slate-600" />
-                                        {formatDate(d.startDate, 'MMM d')} - {formatDate(d.dueDate, 'MMM d')}
+                                  <td className="px-6 py-4">
+                                      <div className={cn(
+                                         "flex inline-flex items-center gap-2 px-2.5 py-1.5 rounded-lg border",
+                                         isOverdue ? (isDarkMode ? "bg-rose-500/10 border-rose-500/20 text-rose-400" : "bg-rose-50 border-rose-200 text-rose-600") : (isDarkMode ? "bg-white/5 border-white/10 text-slate-300" : "bg-white border-slate-200 text-slate-700 shadow-sm")
+                                      )}>
+                                        <Clock size={12} className={isOverdue ? "" : isDarkMode ? "text-slate-500" : "text-slate-400"} />
+                                        <span className="text-[10px] font-bold tracking-widest uppercase">
+                                          {formatDate(d.startDate, 'MMM d')} - {formatDate(d.dueDate, 'MMM d')}
+                                        </span>
                                       </div>
                                   </td>
-                                  <td className="px-4 py-3">
+                                  <td 
+                                    className="px-6 py-4 cursor-pointer relative"
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      setEditingCell(editingCell?.id === d.id && editingCell?.field === 'assignedTo' ? null : { id: d.id, field: 'assignedTo' });
+                                    }}
+                                  >
                                     {owner ? (
-                                      <div className="flex items-center gap-2">
-                                        <Avatar initials={owner.initials} size={24} className="ring-1 ring-white/10" />
+                                      <div className={cn("flex items-center gap-3 p-1.5 pr-3 rounded-xl border w-max transition-all hover:border-indigo-500 hover:scale-105 shadow-sm", isDarkMode ? "bg-black/40 border-white/10 group-hover:border-indigo-500/30" : "bg-white border-slate-200 shadow-sm group-hover:border-indigo-300")}>
+                                        <Avatar initials={owner.initials} size={28} className={isDarkMode ? "ring-2 ring-white/5" : "ring-2 ring-slate-100"} />
                                         <div className="flex flex-col">
-                                          <span className="text-[11px] text-slate-200 font-medium">{owner.fullName?.split(' ')[0]}</span>
-                                          <span className="text-[9px] text-slate-500">{owner.role?.split(' ')[0] || 'OP'}</span>
+                                          <span className={cn("text-[11px] font-black tracking-tight", isDarkMode ? "text-white" : "text-slate-900")}>{owner.fullName?.split(' ')[0]}</span>
+                                          <span className="text-[9px] font-bold uppercase tracking-widest text-app-muted">{owner.department || 'CORE'}</span>
                                         </div>
                                       </div>
                                     ) : (
-                                      <span className="text-[11px] text-slate-600">Unassigned</span>
+                                      <span className={cn("px-3 py-1.5 rounded-md text-[9px] font-black uppercase tracking-widest border border-dashed hover:border-solid hover:border-indigo-500 transition-all", isDarkMode ? "bg-white/5 border-white/20 text-slate-500" : "bg-slate-50 border-slate-300 text-slate-400")}>Unassigned</span>
+                                    )}
+                                    {editingCell?.id === d.id && editingCell?.field === 'assignedTo' && (
+                                      <div className={cn("absolute z-50 mt-1 right-6 w-48 rounded-xl shadow-2xl border p-1.5 text-left max-h-60 overflow-y-auto", isDarkMode ? "bg-slate-950 border-white/10" : "bg-white border-slate-200")}>
+                                        <div className="px-2 py-1 text-[8px] font-black text-slate-500 uppercase tracking-wider border-b border-slate-100 dark:border-white/5 mb-1 text-center font-display">
+                                          Select Personnel Operator
+                                        </div>
+                                        {users.map(u => (
+                                          <button
+                                            key={u.id}
+                                            onClick={(e) => {
+                                              e.stopPropagation();
+                                              useDeliverableStore.getState().updateDeliverable(d.id, { assignedTo: u.id }, user?.id);
+                                              toast.success(`Assigned to ${u.fullName}`);
+                                              setEditingCell(null);
+                                            }}
+                                            className={cn(
+                                              "flex items-center gap-2 w-full text-left px-2 py-1.5 rounded-lg transition-colors hover:bg-slate-100 dark:hover:bg-white/10 mb-0.5 last:mb-0",
+                                              d.assignedTo === u.id ? (isDarkMode ? "bg-white/5 text-white" : "bg-indigo-50 text-indigo-700") : "text-slate-700 dark:text-slate-300"
+                                            )}
+                                          >
+                                            <Avatar initials={u.initials} size={20} className="scale-90 shrink-0" />
+                                            <div className="flex flex-col min-w-0">
+                                              <span className="text-[9px] font-bold leading-tight truncate">{u.fullName}</span>
+                                              <span className="text-[7px] font-bold uppercase tracking-wider text-slate-400">{u.department || 'OPERATIONS'}</span>
+                                            </div>
+                                            {d.assignedTo === u.id && <Check size={10} strokeWidth={3} className="ml-auto text-indigo-500" />}
+                                          </button>
+                                        ))}
+                                      </div>
                                     )}
                                   </td>
-                                  <td className="px-4 py-3 text-right">
-                                    <div className="flex items-center justify-end gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                                  <td className="px-6 py-4 text-right">
+                                    <div className="flex items-center justify-end gap-2 opacity-0 group-hover:opacity-100 transition-opacity translate-x-4 group-hover:translate-x-0 duration-300">
                                       <button 
                                         onClick={(e) => {
                                           e.stopPropagation();
                                           setViewingAudit(d);
                                         }}
-                                        className="p-1.5 text-slate-500 hover:text-emerald-400 hover:bg-emerald-500/10 rounded-md transition-colors"
+                                        className={cn("p-2 rounded-xl transition-colors shadow-sm", isDarkMode ? "bg-indigo-500/10 text-indigo-400 hover:bg-indigo-500 hover:text-white" : "bg-white text-indigo-600 border border-slate-200 hover:bg-indigo-50 hover:border-indigo-200")}
+                                        title="Audit Matrix"
                                       >
-                                        <ShieldCheck size={14} />
+                                        <ShieldCheck size={16} strokeWidth={2.5} />
                                       </button>
                                       <button 
                                         onClick={(e) => {
@@ -595,9 +806,10 @@ export default function CampaignDetailPage() {
                                           setEditingDeliverable(d);
                                           setIsAddDeliverableOpen(true);
                                         }}
-                                        className="p-1.5 text-slate-500 hover:text-indigo-400 hover:bg-indigo-500/10 rounded-md transition-colors"
+                                        className={cn("p-2 rounded-xl transition-colors shadow-sm", isDarkMode ? "bg-white/10 text-white hover:bg-white/20" : "bg-slate-900 text-white hover:bg-slate-800")}
+                                        title="Edit Node Parameters"
                                       >
-                                        <Edit3 size={14} />
+                                        <Edit3 size={16} strokeWidth={2.5} />
                                       </button>
                                     </div>
                                   </td>
@@ -610,6 +822,280 @@ export default function CampaignDetailPage() {
                     </div>
                   </div>
                 ))}
+
+                {/* Mode 2: Kanban Board view inspired by Asana and Slack board actions */}
+                {registryViewMode === 'kanban' && (() => {
+                  const KANBAN_COLUMNS = [
+                    { id: 'backlog', name: 'Backlog Node', statusKeys: ['draft', 'not_started'], color: 'text-amber-500 border-amber-500/10' },
+                    { id: 'active', name: 'Active Stream', statusKeys: ['in_progress'], color: 'text-blue-500 border-blue-500/10' },
+                    { id: 'regulation', name: 'Regulation Review', statusKeys: ['pending_approval', 'review'], color: 'text-purple-500 border-purple-500/10' },
+                    { id: 'cleared', name: 'Cleared Asset', statusKeys: ['approved', 'completed', 'live', 'active'], color: 'text-emerald-500 border-emerald-500/10' },
+                    { id: 'hold', name: 'Halt / Protocol', statusKeys: ['on_hold', 'cancelled'], color: 'text-rose-500 border-rose-500/10' }
+                  ];
+
+                  const searchFilteredAndSourced = filteredAssets;
+
+                  return (
+                    <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-5 gap-5 pt-1">
+                      {KANBAN_COLUMNS.map(col => {
+                        const colAssets = searchFilteredAndSourced.filter(d => col.statusKeys.includes(d.status));
+                        return (
+                          <div 
+                            key={col.id} 
+                            className={cn(
+                              "rounded-2xl p-4 flex flex-col min-h-[500px] border",
+                              isDarkMode ? "bg-slate-900/40 border-white/5" : "bg-slate-50 border-slate-200"
+                            )}
+                          >
+                            <div className="flex items-center justify-between pb-3 mb-4 border-b border-slate-100 dark:border-white/[0.04]">
+                              <span className="text-[10px] font-black uppercase tracking-widest text-slate-400 truncate">{col.name}</span>
+                              <span className={cn(
+                                "px-2 py-0.5 rounded-full text-[9px] font-black font-mono border",
+                                isDarkMode ? "bg-white/5 border-white/10 text-slate-300" : "bg-white border-slate-200 text-slate-600"
+                              )}>
+                                {colAssets.length}
+                              </span>
+                            </div>
+
+                            <div className="space-y-3.5 flex-1 overflow-y-auto max-h-[600px] scrollbar-none pr-1">
+                              {colAssets.length === 0 ? (
+                                <div className="flex flex-col items-center justify-center h-28 border border-dashed border-slate-200 dark:border-white/5 rounded-xl opacity-40">
+                                  <span className="text-[8px] font-black uppercase tracking-widest text-slate-500">Node Clean</span>
+                                </div>
+                              ) : (
+                                colAssets.map(d => {
+                                  const owner = users.find(u => u.id === d.assignedTo);
+                                  const isOverdue = new Date(d.dueDate) < new Date() && d.status !== 'completed' && d.status !== 'approved';
+                                  return (
+                                    <motion.div
+                                      key={d.id}
+                                      layout
+                                      whileHover={{ y: -2 }}
+                                      onClick={() => setViewingAsset(d)}
+                                      className={cn(
+                                        "p-3.5 rounded-xl border transition-all cursor-pointer relative group",
+                                        isDarkMode ? "bg-black/40 border-white/5 hover:border-white/10 hover:bg-black/60" : "bg-white border-slate-200 hover:border-slate-300 shadow-sm"
+                                      )}
+                                    >
+                                      <div className={cn(
+                                        "absolute left-0 top-3 bottom-0 w-1",
+                                        PRIORITY_CONFIG[d.priority]?.bgColor || "bg-transparent",
+                                        isDarkMode ? PRIORITY_CONFIG[d.priority]?.color : ""
+                                      )} />
+
+                                      {d.creativeUrl && d.creativeUrl.match(/\.(jpeg|jpg|gif|png|webp|svg)/i) && (
+                                        <div className="w-full h-24 rounded-lg overflow-hidden mb-3 border border-white/5">
+                                          <img src={d.creativeUrl} alt="" className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
+                                        </div>
+                                      )}
+
+                                      <div className="flex items-center gap-1.5 mb-2 flex-wrap">
+                                        <span className={cn(
+                                          "px-1.5 py-0.5 rounded text-[7px] font-black uppercase tracking-widest font-mono border",
+                                          PRIORITY_CONFIG[d.priority]?.bgColor,
+                                          PRIORITY_CONFIG[d.priority]?.color,
+                                          "border-transparent"
+                                        )}>
+                                          {d.priority} led
+                                        </span>
+                                        <span className={cn(
+                                          "px-1.5 py-0.5 rounded text-[7px] font-mono border text-slate-500 uppercase tracking-widest",
+                                          isDarkMode ? "bg-white/5 border-white/5 text-slate-400" : "bg-slate-100 border-slate-200"
+                                        )}>
+                                          {CHANNEL_CONFIG[d.channel]?.label || d.channel}
+                                        </span>
+                                      </div>
+
+                                      <h5 className={cn(
+                                        "text-xs font-black tracking-tight mb-2 line-clamp-2 leading-snug group-hover:text-indigo-500 transition-colors duration-300 font-display",
+                                        isDarkMode ? "text-white" : "text-slate-900"
+                                      )}>
+                                        {d.title}
+                                      </h5>
+
+                                      <div className="flex items-center justify-between pt-2.5 border-t border-slate-100 dark:border-white/[0.03]">
+                                        <div className="flex items-center gap-1.5">
+                                          <Clock size={10} className={isOverdue ? "text-rose-500" : "text-slate-500"} />
+                                          <span className={cn(
+                                            "text-[8px] font-black uppercase tracking-widest font-mono",
+                                            isOverdue ? "text-rose-400 animate-pulse font-extrabold" : "text-slate-400"
+                                          )}>
+                                            {formatDate(d.dueDate, 'MMM d')}
+                                          </span>
+                                        </div>
+
+                                        {owner && (
+                                          <div className="flex items-center gap-1 pr-1" title={owner.fullName}>
+                                            <Avatar initials={owner.initials} size={20} className="scale-90" />
+                                          </div>
+                                        )}
+                                      </div>
+
+                                      <div className="flex items-center justify-end gap-1 mt-3 opacity-0 group-hover:opacity-100 transition-all duration-300">
+                                        {col.id !== 'backlog' && (
+                                          <button
+                                            onClick={(e) => {
+                                              e.stopPropagation();
+                                              const prevColIndex = KANBAN_COLUMNS.findIndex(c => c.id === col.id) - 1;
+                                              const targetStatus = KANBAN_COLUMNS[prevColIndex].statusKeys[0];
+                                              useDeliverableStore.getState().updateDeliverable(d.id, { status: targetStatus }, user?.id);
+                                              toast.success(`Moved back to ${KANBAN_COLUMNS[prevColIndex].name}`);
+                                            }}
+                                            className={cn(
+                                              "p-1 rounded-md transition-colors",
+                                              isDarkMode ? "bg-white/5 hover:bg-white/10 text-slate-400 hover:text-white" : "bg-slate-100 hover:bg-slate-200 text-slate-600"
+                                            )}
+                                            title="Advance Left"
+                                          >
+                                            <ChevronLeft size={11} strokeWidth={3} />
+                                          </button>
+                                        )}
+                                        {col.id !== 'cleared' && col.id !== 'hold' && (
+                                          <button
+                                            onClick={(e) => {
+                                              e.stopPropagation();
+                                              const nextColIndex = KANBAN_COLUMNS.findIndex(c => c.id === col.id) + 1;
+                                              const targetStatus = KANBAN_COLUMNS[nextColIndex].statusKeys[0];
+                                              useDeliverableStore.getState().updateDeliverable(d.id, { status: targetStatus }, user?.id);
+                                              toast.success(`Moved forward to ${KANBAN_COLUMNS[nextColIndex].name}`);
+                                            }}
+                                            className={cn(
+                                              "p-1 rounded-md transition-colors",
+                                              isDarkMode ? "bg-white/5 hover:bg-white/10 text-slate-400 hover:text-white" : "bg-slate-100 hover:bg-slate-200 text-slate-600"
+                                            )}
+                                            title="Advance Right"
+                                          >
+                                            <ChevronRight size={11} strokeWidth={3} />
+                                          </button>
+                                        )}
+                                      </div>
+                                    </motion.div>
+                                  );
+                                })
+                              )}
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  );
+                })()}
+
+                {/* Mode 3: Gantt horizontal planner timeline based on left & width calculations */}
+                {registryViewMode === 'gantt' && (() => {
+                  const timelineStartDate = startOfDay(new Date());
+                  const timelineDays = Array.from({ length: 14 }).map((_, i) => addDays(timelineStartDate, i));
+                  const searchFilteredAndSourced = filteredAssets;
+
+                  return (
+                    <div className={cn(
+                      "rounded-3xl border overflow-hidden backdrop-blur-2xl transition-all duration-500",
+                      isDarkMode ? "bg-slate-900/40 border-white/5 shadow-2xl" : "bg-white border-slate-200 shadow-xl"
+                    )}>
+                      <div className="overflow-x-auto font-sans">
+                        <div className="min-w-[1000px]">
+                          <div 
+                            style={{ display: 'grid', gridTemplateColumns: '260px repeat(14, minmax(0, 1fr))' }}
+                            className={cn("border-b align-middle", isDarkMode ? "border-white/5 bg-white/[0.02]" : "border-slate-200 bg-slate-50")}
+                          >
+                            <div className="px-6 py-4 text-[10px] font-black text-slate-400 uppercase tracking-widest border-r border-slate-100 dark:border-white/5">
+                              Regulatory Operations Hub
+                            </div>
+                            {timelineDays.map((day) => {
+                              const isTodayDay = isToday(day);
+                              return (
+                                <div 
+                                  key={day.toISOString()} 
+                                  className={cn(
+                                    "px-1 py-3 text-[9px] font-mono font-black uppercase text-center flex flex-col justify-center items-center border-r border-slate-100 dark:border-white/5 last:border-r-0",
+                                    isTodayDay ? "bg-indigo-500/10 text-indigo-400 font-extrabold ring-1 ring-indigo-500/20" : "text-slate-400"
+                                  )}
+                                >
+                                  <span>{format(day, 'EEE')}</span>
+                                  <span className="text-[11px] mt-0.5">{format(day, 'd')}</span>
+                                </div>
+                              );
+                            })}
+                          </div>
+
+                          <div className="divide-y divide-slate-100 dark:divide-white/5">
+                            {searchFilteredAndSourced.map(d => {
+                              const delStart = startOfDay(new Date(d.startDate));
+                              const delEnd = startOfDay(new Date(d.dueDate));
+                              const totalDaysCount = 14;
+
+                              const startOffset = differenceInDays(delStart, timelineStartDate);
+                              const endOffset = differenceInDays(delEnd, timelineStartDate);
+
+                              const leftPercent = Math.max(0, Math.min(100, (startOffset / totalDaysCount) * 100));
+                              const rightPercent = Math.max(0, Math.min(100, ((endOffset + 1) / totalDaysCount) * 100));
+                              const widthPercent = Math.max(7, rightPercent - leftPercent);
+
+                              return (
+                                <div 
+                                  key={d.id}
+                                  onClick={() => setViewingAsset(d)}
+                                  style={{ display: 'grid', gridTemplateColumns: '260px 1fr' }}
+                                  className="hover:bg-slate-50 dark:hover:bg-white/[0.02] cursor-pointer group transition-colors"
+                                >
+                                  <div className="px-6 py-4.5 flex items-center gap-3 border-r border-slate-100 dark:border-white/5">
+                                    <div className={cn(
+                                      "w-1.5 h-6 rounded-full self-center shrink-0",
+                                      PRIORITY_CONFIG[d.priority]?.bgColor || "bg-transparent",
+                                      isDarkMode ? PRIORITY_CONFIG[d.priority]?.color : ""
+                                    )} />
+                                    <div className="min-w-0">
+                                      <div className={cn("text-xs font-black tracking-tight truncate group-hover:text-indigo-400 transition-colors font-display", isDarkMode ? "text-slate-200" : "text-slate-800")}>
+                                        {d.title}
+                                      </div>
+                                      <div className="text-[8px] font-black uppercase tracking-widest text-slate-500 mt-1">
+                                        {CHANNEL_CONFIG[d.channel]?.label || d.channel} • #{d.id.substring(0, 5)}
+                                      </div>
+                                    </div>
+                                  </div>
+
+                                  <div className="relative p-3.5 w-full flex items-center h-full">
+                                    <div className="absolute inset-0 grid grid-cols-14 pointer-events-none">
+                                      {timelineDays.map((day, idx) => (
+                                        <div 
+                                          key={idx} 
+                                          className={cn(
+                                            "border-r border-slate-150/15 dark:border-white/5 last:border-r-0 h-full",
+                                            isToday(day) ? "bg-indigo-500/[0.03]" : ""
+                                          )} 
+                                        />
+                                      ))}
+                                    </div>
+
+                                    <div 
+                                      style={{
+                                        left: `${leftPercent}%`,
+                                        width: `${widthPercent}%`
+                                      }}
+                                      className={cn(
+                                        "absolute rounded-xl h-9 flex items-center justify-between px-3 shadow-md border group/bar transition-all duration-300 hover:brightness-110",
+                                        PRIORITY_CONFIG[d.priority]?.bgColor,
+                                        PRIORITY_CONFIG[d.priority]?.color,
+                                        "border-transparent"
+                                      )}
+                                    >
+                                      <span className="text-[8px] font-black tracking-widest uppercase truncate max-w-[80%] pr-2">
+                                        {d.title}
+                                      </span>
+                                      <span className="text-[8px] font-bold font-mono">
+                                        {calculateDays(d.startDate, d.dueDate)}d
+                                      </span>
+                                    </div>
+                                  </div>
+                                </div>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })()}
               </div>
             ) : (
               <div className={cn(

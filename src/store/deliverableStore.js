@@ -158,8 +158,65 @@ export const useDeliverableStore = create((set, get) => ({
 
   uploadAsset: async (file, path) => {
     try {
+      let fileToUpload = file;
+      
+      // Auto-compress image on the client side if it is an image to solve upload delay
+      if (file && file.type && file.type.startsWith('image/') && file.type !== 'image/svg+xml' && file.type !== 'image/gif') {
+        try {
+          fileToUpload = await new Promise((resolve) => {
+            const reader = new FileReader();
+            reader.onload = (event) => {
+              const img = new Image();
+              img.onload = () => {
+                const maxWidth = 1200;
+                const maxHeight = 1200;
+                let width = img.width;
+                let height = img.height;
+
+                if (width > height) {
+                  if (width > maxWidth) {
+                    height = Math.round((height * maxWidth) / width);
+                    width = maxWidth;
+                  }
+                } else {
+                  if (height > maxHeight) {
+                    width = Math.round((width * maxHeight) / height);
+                    height = maxHeight;
+                  }
+                }
+
+                const canvas = document.createElement('canvas');
+                canvas.width = width;
+                canvas.height = height;
+                const ctx = canvas.getContext('2d');
+                ctx.drawImage(img, 0, 0, width, height);
+
+                canvas.toBlob((blob) => {
+                  if (blob) {
+                    const compressed = new File([blob], file.name, {
+                      type: file.type || 'image/jpeg',
+                      lastModified: Date.now()
+                    });
+                    resolve(compressed);
+                  } else {
+                    resolve(file);
+                  }
+                }, file.type || 'image/jpeg', 0.75); // 0.75 quality is perfect balance for crisp visuals & tiny footprint
+              };
+              img.onerror = () => resolve(file);
+              img.src = event.target.result;
+            };
+            reader.onerror = () => resolve(file);
+            reader.readAsDataURL(file);
+          });
+        } catch (compressErr) {
+          console.warn('Compression failed, falling back to original upload:', compressErr);
+          fileToUpload = file; // fallback if anything goes wrong
+        }
+      }
+
       const storageRef = ref(storage, path);
-      const snapshot = await uploadBytes(storageRef, file);
+      const snapshot = await uploadBytes(storageRef, fileToUpload);
       const url = await getDownloadURL(snapshot.ref);
       return url;
     } catch (error) {

@@ -5,13 +5,16 @@ import {
   ArrowRight, MoreHorizontal, Plus, MessageSquare, 
   ExternalLink, Globe, Layout, UserCircle, X, Check, 
   ChevronDown, Settings2, Briefcase, Activity, 
-  TrendingUp, Clock, RefreshCcw, Smartphone
+  TrendingUp, Clock, RefreshCcw, Smartphone,
+  MapPin, Zap, Star
 } from 'lucide-react';
 import { useAuthStore } from '../store/authStore';
 import { useDeliverableStore } from '../store/deliverableStore';
+import { useUIStore } from '../store/uiStore';
 import { Avatar, ChannelIcon } from '../components/ui/Avatar';
 import { cn } from '../lib/utils';
 import { STATUS_CONFIG, DEPARTMENTS, ROLES } from '../lib/constants';
+import toast from 'react-hot-toast';
 
 const UI_ROLES = Object.values(ROLES);
 const UI_DEPARTMENTS = DEPARTMENTS;
@@ -19,27 +22,25 @@ const UI_DEPARTMENTS = DEPARTMENTS;
 export default function TeamPage() {
   const { users, user, getAllUsers, updateUser } = useAuthStore();
   const { deliverables, init: initDeliverables } = useDeliverableStore();
+  const { isDarkMode } = useUIStore();
+  
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedDept, setSelectedDept] = useState('All');
   const [selectedRole, setSelectedRole] = useState('All');
-  const [sortBy, setSortBy] = useState('name'); // 'name', 'workload', 'dept'
+  const [sortBy, setSortBy] = useState('name');
   const [editingUser, setEditingUser] = useState(null);
   const [viewingProfile, setViewingProfile] = useState(null);
   const [isUpdating, setIsUpdating] = useState(false);
   const [showInviteModal, setShowInviteModal] = useState(false);
+  const [viewMode, setViewMode] = useState('grid'); // 'grid' | 'heatmap'
 
   useEffect(() => {
     getAllUsers();
     initDeliverables();
   }, [getAllUsers, initDeliverables]);
 
-  const departmentsList = useMemo(() => {
-    return ['All', ...UI_DEPARTMENTS];
-  }, []);
-
-  const rolesList = useMemo(() => {
-    return ['All', ...UI_ROLES];
-  }, []);
+  const departmentsList = useMemo(() => ['All', ...UI_DEPARTMENTS], []);
+  const rolesList = useMemo(() => ['All', ...UI_ROLES], []);
 
   const teamStats = useMemo(() => {
     const totalAssignments = deliverables.filter(d => !d.deleted && d.status !== 'completed').length;
@@ -48,10 +49,7 @@ export default function TeamPage() {
       admins: users.filter(u => u.role === ROLES.ADMIN || u.role === ROLES.MASTER_ADMIN).length,
       activeTasks: totalAssignments,
       averageWorkload: users.length > 0 ? (totalAssignments / users.length).toFixed(1) : 0,
-      deptBreakdown: UI_DEPARTMENTS.reduce((acc, dept) => {
-        acc[dept] = users.filter(u => u.department === dept).length;
-        return acc;
-      }, {})
+      completionRate: deliverables.length > 0 ? Math.round((deliverables.filter(d => d.status === 'completed').length / deliverables.length) * 100) : 0
     };
   }, [users, deliverables]);
 
@@ -64,7 +62,6 @@ export default function TeamPage() {
       return matchesSearch && matchesDept && matchesRole;
     });
 
-    // Sorting
     result.sort((a, b) => {
       if (sortBy === 'name') return a.fullName.localeCompare(b.fullName);
       if (sortBy === 'dept') return (a.department || '').localeCompare(b.department || '');
@@ -103,407 +100,86 @@ export default function TeamPage() {
   };
 
   return (
-    <div className="font-sans pb-20">
-      <header className="flex flex-col md:flex-row md:items-center justify-between gap-4 py-4 border-b border-slate-100 mb-6 px-6 max-w-7xl mx-auto">
+    <div className={cn("font-sans min-h-screen pb-20 selection:bg-indigo-500/30 transition-colors duration-500", isDarkMode ? "bg-[#09090b] text-slate-200" : "bg-[#fafafa] text-slate-900")}>
+      <header className={cn("flex flex-col md:flex-row md:items-center justify-between gap-4 py-6 border-b mb-6 px-6 max-w-7xl mx-auto", isDarkMode ? "border-white/5" : "border-slate-200")}>
         <motion.div 
           initial={{ opacity: 0, x: -10 }}
           animate={{ opacity: 1, x: 0 }}
           className="space-y-1"
         >
           <div className="flex items-center gap-4">
-            <div className="w-1.5 h-8 bg-indigo-600 rounded-full" />
+            <div className="w-1.5 h-8 bg-indigo-500 rounded-full shadow-[0_0_15px_rgba(99,102,241,0.5)]" />
             <div>
-              <h1 className="text-5xl font-medium text-slate-900 tracking-tighter italic font-display uppercase leading-none">Command Nexus</h1>
-              <div className="flex items-center gap-3 mt-3">
-                <div className="px-3 py-1 bg-indigo-50 text-indigo-600 text-[8px] font-black uppercase tracking-widest rounded leading-none border border-indigo-100">Live Roster v4.2</div>
+              <h1 className="text-4xl md:text-5xl font-black tracking-tighter italic font-display uppercase">Command Nexus</h1>
+              <div className="flex items-center gap-3 mt-2">
+                <div className={cn("px-2 py-0.5 text-[8px] font-black uppercase tracking-widest rounded border", isDarkMode ? "bg-indigo-500/10 text-indigo-400 border-indigo-500/20" : "bg-indigo-50 text-indigo-600 border-indigo-100")}>Live Roster v4.2</div>
+                <div className={cn("px-2 py-0.5 text-[8px] font-black uppercase tracking-widest rounded border", isDarkMode ? "bg-emerald-500/10 text-emerald-400 border-emerald-500/20" : "bg-emerald-50 text-emerald-600 border-emerald-100 flex items-center gap-1")}>
+                  <div className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" /> Global Telemetry Online
+                </div>
               </div>
             </div>
           </div>
-          <p className="text-slate-400 text-[11px] font-medium tracking-tight uppercase max-w-xl mt-3">Operational Intelligence & Personal Management</p>
+          <p className={cn("text-[11px] font-medium tracking-widest uppercase mt-4", isDarkMode ? "text-slate-500" : "text-slate-400")}>Operational Intelligence & Personal Management</p>
         </motion.div>
         <button 
           onClick={() => setShowInviteModal(true)}
-          className="flex items-center gap-2 px-5 py-2.5 bg-slate-900 text-white rounded-xl text-[10px] font-bold uppercase tracking-widest hover:bg-black transition-all shadow-xl shadow-slate-900/10 active:scale-95"
+          className={cn("flex items-center gap-2 px-6 py-3 rounded-xl text-[10px] font-black uppercase tracking-[0.2em] transition-all shadow-xl active:scale-95", isDarkMode ? "bg-white text-black hover:bg-slate-200 shadow-white/10" : "bg-slate-900 text-white hover:bg-slate-800 shadow-slate-900/10")}
         >
           <Plus size={16} strokeWidth={3} />
           Invite Node
         </button>
       </header>
 
-      {/* Invite Member Modal */}
-      <AnimatePresence>
-        {showInviteModal && (
-          <div className="fixed inset-0 z-[110] flex items-center justify-center p-6">
-            <motion.div 
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              onClick={() => setShowInviteModal(false)}
-              className="absolute inset-0 bg-slate-900/60 backdrop-blur-md"
-            />
-            <motion.div 
-              initial={{ opacity: 0, scale: 0.9, y: 20 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.9, y: 20 }}
-              className="relative w-full max-w-xl bg-white rounded-[3rem] shadow-2xl overflow-hidden"
-            >
-              <div className="p-12">
-                <div className="flex items-center justify-between mb-8">
-                  <div>
-                    <h2 className="text-3xl font-black tracking-tight text-slate-900">Invite Collaborator</h2>
-                    <p className="text-slate-400 font-medium mt-1">Scale your creative engine</p>
-                  </div>
-                  <button onClick={() => setShowInviteModal(false)} className="w-12 h-12 flex items-center justify-center bg-slate-50 hover:bg-slate-100 rounded-2xl transition-colors">
-                    <X size={20} className="text-slate-400" />
-                  </button>
-                </div>
-
-                <div className="space-y-6">
-                  <div className="space-y-2">
-                    <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest block pl-1">Email Address</label>
-                    <input 
-                      type="email" 
-                      placeholder="colleague@brandtom.ai"
-                      className="w-full px-6 py-4 bg-slate-50 border border-slate-100 rounded-2xl text-sm font-bold focus:outline-none focus:ring-4 focus:ring-indigo-50/50 focus:border-indigo-200 transition-all"
-                    />
-                  </div>
-
-                  <div className="grid grid-cols-2 gap-4">
-                    <div className="space-y-2">
-                      <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest block pl-1">Level of Access</label>
-                      <select className="w-full px-6 py-4 bg-slate-50 border border-slate-100 rounded-2xl text-sm font-bold appearance-none cursor-pointer">
-                        {UI_ROLES.map(r => <option key={r} value={r}>{r.replace('_', ' ').toUpperCase()}</option>)}
-                      </select>
-                    </div>
-                    <div className="space-y-2">
-                      <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest block pl-1">Operational Dept</label>
-                      <select className="w-full px-6 py-4 bg-slate-50 border border-slate-100 rounded-2xl text-sm font-bold appearance-none cursor-pointer">
-                        {UI_DEPARTMENTS.map(d => <option key={d} value={d}>{d}</option>)}
-                      </select>
-                    </div>
-                  </div>
-
-                  <div className="p-6 bg-indigo-50/50 rounded-3xl border border-indigo-100/50">
-                    <div className="flex items-start gap-4">
-                      <div className="w-10 h-10 rounded-xl bg-indigo-600 flex items-center justify-center text-white shrink-0 mt-1">
-                        <Smartphone size={20} />
-                      </div>
-                      <div>
-                        <p className="text-xs font-black text-indigo-900 uppercase tracking-tight mb-1">Seamless Onboarding</p>
-                        <p className="text-[11px] text-indigo-600 font-medium leading-relaxed">
-                          They will receive a secure magic link to integrate with your workspace via Google Auth.
-                        </p>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-
-                <div className="mt-10 flex gap-4">
-                  <button 
-                    onClick={() => setShowInviteModal(false)}
-                    className="flex-1 px-8 py-4 text-slate-500 font-black text-[11px] uppercase tracking-widest hover:text-slate-900 transition-colors"
-                  >
-                    Discard
-                  </button>
-                  <button 
-                    onClick={() => {
-                      toast.success('Invitation sent successfully');
-                      setShowInviteModal(false);
-                    }}
-                    className="flex-[2] bg-indigo-600 text-white px-8 py-5 rounded-[1.5rem] font-black text-[11px] uppercase tracking-[0.2em] shadow-xl shadow-indigo-100 hover:scale-[1.02] active:scale-[0.98] transition-all"
-                  >
-                    Send Invitation
-                  </button>
-                </div>
-              </div>
-            </motion.div>
-          </div>
-        )}
-      </AnimatePresence>
-
-      {/* Access Control Modal */}
-      <AnimatePresence>
-        {editingUser && (
-          <div className="fixed inset-0 z-[120] flex items-center justify-center p-6">
-            <motion.div 
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              onClick={() => setEditingUser(null)}
-              className="absolute inset-0 bg-slate-900/60 backdrop-blur-md"
-            />
-            <motion.div 
-              initial={{ opacity: 0, scale: 0.9, y: 20 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.9, y: 20 }}
-              className="relative w-full max-w-md bg-white rounded-[3rem] shadow-2xl overflow-hidden"
-            >
-              <div className="p-10">
-                <div className="flex items-center justify-between mb-8">
-                  <h2 className="text-2xl font-black tracking-tight">Manage Access</h2>
-                  <button onClick={() => setEditingUser(null)} className="p-2 hover:bg-slate-50 rounded-full transition-colors">
-                    <X size={20} className="text-slate-400" />
-                  </button>
-                </div>
-
-                  <div className="flex items-center gap-6 mb-10 pb-10 border-b border-slate-50">
-                    <Avatar initials={editingUser.initials} size={64} className="ring-4 ring-slate-50 shadow-lg" />
-                    <div>
-                      <h3 className="text-lg font-bold text-slate-900 leading-tight">{editingUser.fullName}</h3>
-                      <p className="text-xs font-medium text-slate-400">{editingUser.email}</p>
-                      <div className="flex gap-1.5 mt-2">
-                        <span className="px-2 py-0.5 bg-slate-100 text-[8px] font-black uppercase tracking-widest text-slate-500 rounded">
-                          Current: {editingUser.department}
-                        </span>
-                        <span className="px-2 py-0.5 bg-indigo-50 text-[8px] font-black uppercase tracking-widest text-indigo-600 rounded">
-                          Role: {editingUser.role?.replace('_', ' ')}
-                        </span>
-                      </div>
-                    </div>
-                  </div>
-
-                <div className="space-y-8">
-                  <div>
-                    <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-3 block">System Role</label>
-                    <div className="grid grid-cols-2 gap-3">
-                      {UI_ROLES.map((r) => (
-                        <button
-                          key={r}
-                          onClick={() => setEditingUser({ ...editingUser, role: r })}
-                          className={cn(
-                            "py-3 rounded-2xl text-[10px] font-black uppercase tracking-widest border transition-all",
-                            editingUser.role === r 
-                              ? "bg-indigo-600 border-indigo-600 text-white shadow-lg shadow-indigo-100" 
-                              : "bg-slate-50 border-slate-100 text-slate-400 hover:border-slate-300"
-                          )}
-                        >
-                          {r.replace('_', ' ')}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-
-                  <div>
-                    <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-3 block">Department</label>
-                    <div className="relative group">
-                      <select 
-                        value={editingUser.department || 'Operations Officer'}
-                        onChange={(e) => setEditingUser({ ...editingUser, department: e.target.value })}
-                        className="w-full pl-5 pr-12 py-4 bg-slate-50 border border-slate-100 rounded-2xl text-sm font-bold text-slate-700 appearance-none focus:outline-none focus:ring-4 focus:ring-indigo-50/50 focus:border-indigo-100 transition-all cursor-pointer"
-                      >
-                        {UI_DEPARTMENTS.map(d => (
-                          <option key={d} value={d}>{d}</option>
-                        ))}
-                      </select>
-                      <ChevronDown size={18} className="absolute right-5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none group-focus-within:text-indigo-600" />
-                    </div>
-                  </div>
-                </div>
-
-                <div className="mt-12 flex gap-3">
-                  <button 
-                    onClick={() => setEditingUser(null)}
-                    className="flex-1 px-6 py-4 bg-slate-50 text-slate-500 rounded-2xl text-[10px] font-black uppercase tracking-widest hover:bg-slate-100 transition-all"
-                  >
-                    Cancel
-                  </button>
-                  <button 
-                    onClick={() => handleUpdateMember(editingUser.id, { role: editingUser.role, department: editingUser.department })}
-                    disabled={isUpdating}
-                    className="flex-[2] px-6 py-4 bg-[#1D1D1F] text-white rounded-2xl text-[10px] font-black uppercase tracking-widest hover:scale-[1.02] active:scale-[0.98] transition-all disabled:opacity-50 flex items-center justify-center shadow-xl shadow-slate-200"
-                  >
-                    {isUpdating ? <RefreshCcw size={18} className="animate-spin" /> : 'Apply Permissions'}
-                  </button>
-                </div>
-              </div>
-            </motion.div>
-          </div>
-        )}
-      </AnimatePresence>
-
-      {/* Member Profile Slideover */}
-      <AnimatePresence>
-        {viewingProfile && (
-          <>
-            <motion.div 
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              onClick={() => setViewingProfile(null)}
-              className="fixed inset-0 bg-slate-900/40 backdrop-blur-sm z-[105]"
-            />
-            <motion.div 
-              initial={{ x: '100%' }}
-              animate={{ x: 0 }}
-              exit={{ x: '100%' }}
-              transition={{ type: "spring", damping: 30, stiffness: 300 }}
-              className="fixed right-0 top-0 bottom-0 w-full max-w-xl bg-white shadow-2xl z-[106] overflow-hidden flex flex-col"
-            >
-              <div className="relative p-10 pb-0 shrink-0">
-                <button 
-                  onClick={() => setViewingProfile(null)}
-                  className="absolute right-10 top-10 w-12 h-12 rounded-2xl bg-slate-50 flex items-center justify-center text-slate-400 hover:text-slate-900 transition-colors"
-                >
-                  <X size={20} />
-                </button>
-
-                <div className="flex items-center gap-8 mb-12">
-                   <Avatar initials={viewingProfile.initials} size={100} className="ring-8 ring-slate-50 shadow-2xl" />
-                   <div>
-                      <div className="flex items-center gap-3 mb-2">
-                        <h2 className="text-3xl font-black tracking-tight text-slate-900">{viewingProfile.fullName}</h2>
-                        {viewingProfile.role === 'admin' && <Shield size={20} className="text-indigo-600" />}
-                      </div>
-                      <p className="text-slate-400 font-bold mb-4">{viewingProfile.email}</p>
-                      <div className="flex gap-2">
-                        <span className="px-3 py-1 bg-slate-50 text-[10px] font-black uppercase tracking-widest text-slate-500 rounded-lg border border-slate-100">
-                          {viewingProfile.department}
-                        </span>
-                        <span className="px-3 py-1 bg-indigo-50 text-[10px] font-black uppercase tracking-widest text-indigo-600 rounded-lg border border-indigo-100">
-                          {viewingProfile.role?.replace('_', ' ')}
-                        </span>
-                      </div>
+      {/* Global Intelligence Stats */}
+      <section className="px-6 max-w-7xl mx-auto mb-12">
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+           {[{
+              label: 'Total Personnel', val: teamStats.total, icon: Users, alert: false
+           }, {
+              label: 'Active Ops', val: teamStats.activeTasks, icon: Activity, alert: true
+           }, {
+              label: 'Avg Task Load', val: teamStats.averageWorkload, icon: Zap, alert: false
+           }, {
+              label: 'Completion Rate', val: `${teamStats.completionRate}%`, icon: TrendingUp, alert: false
+           }].map((s, i) => (
+             <motion.div 
+               key={i}
+               initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.1 }}
+               className={cn("p-5 rounded-2xl border flex flex-col justify-between group", isDarkMode ? "bg-white/5 border-white/5 hover:border-white/10" : "bg-white border-slate-200 hover:border-slate-300 shadow-sm")}
+             >
+                <div className="flex items-start justify-between mb-4">
+                   <div className={cn("p-2 rounded-xl", isDarkMode ? "bg-white/10 text-white" : "bg-slate-100 text-slate-900")}>
+                     <s.icon size={16} strokeWidth={2.5} />
                    </div>
+                   {s.alert && (
+                     <span className="flex items-center gap-1 text-[8px] font-black uppercase tracking-widest text-emerald-500 bg-emerald-500/10 px-2 py-1 rounded">
+                       <Activity size={10} className="animate-pulse" /> Live
+                     </span>
+                   )}
                 </div>
-
-                <div className="grid grid-cols-2 gap-4 mb-10">
-                   <div className="p-6 bg-slate-50 rounded-3xl border border-slate-100">
-                      <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2">Active Workload</p>
-                      <p className="text-3xl font-black text-slate-900">{getUserWorkload(viewingProfile.id)} <span className="text-sm font-medium text-slate-400">Tasks</span></p>
-                   </div>
-                   <div className="p-6 bg-slate-50 rounded-3xl border border-slate-100">
-                      <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2">Member Since</p>
-                      <p className="text-lg font-black text-slate-900">May 2024</p>
-                   </div>
-                </div>
-              </div>
-
-              <div className="flex-1 overflow-y-auto px-10 pb-10 space-y-10 scrollbar-hide no-scrollbar">
                 <div>
-                   <h3 className="text-[11px] font-black text-slate-400 uppercase tracking-[0.3em] mb-6 flex items-center gap-3">
-                      <Activity size={16} className="text-indigo-500" /> Currently Handling
-                   </h3>
-                   <div className="space-y-4">
-                      {getUserDeliverables(viewingProfile.id).length > 0 ? (
-                        getUserDeliverables(viewingProfile.id).map(del => (
-                          <div key={del.id} className="p-5 bg-white border border-slate-100 rounded-2xl shadow-sm hover:border-indigo-100 transition-all group">
-                             <div className="flex items-start justify-between gap-4">
-                                <div className="min-w-0">
-                                   <div className="flex items-center gap-2 mb-1">
-                                      <ChannelIcon channel={del.channel} size={14} />
-                                      <span className="text-[9px] font-black text-slate-400 uppercase tracking-widest">{del.channel}</span>
-                                   </div>
-                                   <h4 className="text-sm font-bold text-slate-900 group-hover:text-indigo-600 transition-colors truncate">{del.title}</h4>
-                                </div>
-                                <div className={cn("px-2 py-1 rounded-lg text-[8px] font-black uppercase tracking-widest shrink-0", STATUS_CONFIG[del.status]?.bgColor, STATUS_CONFIG[del.status]?.color)}>
-                                   {del.status.replace('_', ' ')}
-                                </div>
-                             </div>
-                          </div>
-                        ))
-                      ) : (
-                        <div className="py-12 text-center bg-slate-50 rounded-3xl border border-dashed border-slate-200">
-                           <p className="text-xs font-bold text-slate-400 uppercase tracking-widest">No assigned deliverables</p>
-                        </div>
-                      )}
-                   </div>
+                   <p className={cn("text-3xl font-black tracking-tight", isDarkMode ? "text-white" : "text-slate-900")}>{s.val}</p>
+                   <p className={cn("text-[9px] font-black uppercase tracking-widest mt-1", isDarkMode ? "text-slate-500" : "text-slate-400")}>{s.label}</p>
                 </div>
-
-                <div className="pt-8 border-t border-slate-100">
-                  <div className="flex items-center justify-between mb-6">
-                    <h3 className="text-[11px] font-black text-slate-400 uppercase tracking-[0.3em]">Quick Actions</h3>
-                  </div>
-                  <div className="grid grid-cols-2 gap-3">
-                    <button className="flex items-center justify-center gap-3 p-4 bg-slate-50 hover:bg-slate-100 rounded-2xl text-xs font-black uppercase tracking-widest transition-all">
-                       <Mail size={16} /> Email
-                    </button>
-                    <button className="flex items-center justify-center gap-3 p-4 bg-slate-50 hover:bg-slate-100 rounded-2xl text-xs font-black uppercase tracking-widest transition-all">
-                       <MessageSquare size={16} /> Direct
-                    </button>
-                  </div>
-                </div>
-              </div>
-            </motion.div>
-          </>
-        )}
-      </AnimatePresence>
-
-      {/* Team Info Cards */}
-      <section className="pb-12 px-6 max-w-7xl mx-auto">
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-           <motion.div 
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              className="bg-white p-4 rounded-xl border border-slate-100 shadow-sm flex flex-col justify-between"
-           >
-              <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Global Force Capacity</p>
-              <div className="flex items-end justify-between mt-2">
-                <p className="text-3xl font-black text-slate-900 tabular-nums">{teamStats.total}</p>
-                <div className="flex items-center gap-1 text-[9px] font-black text-emerald-500 uppercase">
-                  <TrendingUp size={10} /> Active Delta
-                </div>
-              </div>
-           </motion.div>
-           <motion.div 
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.1 }}
-              className="bg-white p-4 rounded-xl border border-slate-100 shadow-sm flex flex-col justify-between"
-           >
-              <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Active Operations</p>
-              <div className="flex items-end justify-between mt-2">
-                <p className="text-3xl font-black text-indigo-600 tabular-nums">{teamStats.activeTasks}</p>
-                <div className="flex items-center gap-1 text-[9px] font-black text-slate-400 uppercase">
-                  Task Matrix
-                </div>
-              </div>
-           </motion.div>
-           <motion.div 
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.2 }}
-              className="bg-white p-4 rounded-xl border border-slate-100 shadow-sm flex flex-col justify-between"
-           >
-              <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Avg Grid Workload</p>
-              <div className="flex items-end justify-between mt-2">
-                <p className="text-3xl font-black text-slate-900 tabular-nums">{teamStats.averageWorkload}</p>
-                <div className="flex items-center gap-1 text-[9px] font-black text-indigo-400 uppercase">
-                  Tasks / Node
-                </div>
-              </div>
-           </motion.div>
-           <motion.div 
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.3 }}
-              className="bg-slate-900 p-4 rounded-xl shadow-lg flex flex-col justify-between"
-           >
-              <p className="text-[10px] font-black text-indigo-400 uppercase tracking-widest">System Health</p>
-              <div className="flex items-end justify-between mt-2">
-                <p className="text-3xl font-black text-white italic">PRO</p>
-                <div className="flex items-center gap-1.5">
-                   <div className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                   <span className="text-[9px] font-black text-white/40">Verified</span>
-                </div>
-              </div>
-           </motion.div>
+             </motion.div>
+           ))}
         </div>
       </section>
 
-      {/* Controls */}
-      <section className="sticky top-0 z-40 bg-[#FBFBFD]/80 backdrop-blur-xl border-b border-slate-100 mb-12">
+      {/* Controls Bar */}
+      <section className={cn("sticky top-0 z-30 backdrop-blur-xl border-y mb-12", isDarkMode ? "bg-[#09090b]/80 border-white/5" : "bg-white/80 border-slate-200")}>
         <div className="max-w-7xl mx-auto px-6 py-4 flex flex-col gap-4">
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-            <div className="flex items-center gap-2 overflow-x-auto pb-2 md:pb-0 scrollbar-hide no-scrollbar">
+            <div className="flex items-center gap-2 overflow-x-auto pb-2 md:pb-0 scrollbar-hide">
               {departmentsList.map((dept) => (
                 <button
                   key={dept}
                   onClick={() => setSelectedDept(dept)}
                   className={cn(
-                    "px-4 py-2 rounded-full text-xs font-semibold whitespace-nowrap transition-all duration-300",
+                    "px-4 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest whitespace-nowrap transition-all duration-300",
                     selectedDept === dept 
-                      ? "bg-[#1D1D1F] text-white shadow-xl shadow-slate-200" 
-                      : "bg-white text-slate-500 hover:bg-slate-50 border border-slate-100"
+                      ? (isDarkMode ? "bg-indigo-500 text-white shadow-lg shadow-indigo-500/20" : "bg-indigo-600 text-white shadow-lg shadow-indigo-600/20") 
+                      : (isDarkMode ? "bg-white/5 text-slate-400 hover:bg-white/10" : "bg-slate-100 text-slate-600 hover:bg-slate-200")
                   )}
                 >
                   {dept}
@@ -511,214 +187,254 @@ export default function TeamPage() {
               ))}
             </div>
 
-            <div className="relative group">
-              <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-indigo-600 transition-colors" size={16} />
-              <input 
-                type="text" 
-                placeholder="Search team..."
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-                className="pl-12 pr-6 py-3 bg-white border border-slate-200 rounded-2xl text-sm font-medium w-full md:w-80 shadow-sm focus:outline-none focus:ring-4 focus:ring-indigo-50/50 focus:border-indigo-100 transition-all"
-              />
+            <div className="flex items-center gap-3 w-full md:w-auto">
+               <div className="relative group flex-1 md:w-64">
+                 <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" size={14} />
+                 <input 
+                   type="text" 
+                   placeholder="Search nodes..."
+                   value={searchTerm}
+                   onChange={(e) => setSearchTerm(e.target.value)}
+                   className={cn(
+                     "pl-10 pr-4 py-2.5 rounded-xl text-xs font-bold w-full focus:outline-none focus:ring-2 transition-all",
+                     isDarkMode ? "bg-white/5 border border-white/10 text-white focus:ring-indigo-500/50" : "bg-white border border-slate-200 text-slate-900 focus:ring-indigo-500/20 shadow-sm"
+                   )}
+                 />
+               </div>
+               
+               <div className={cn("flex items-center p-1 rounded-xl border", isDarkMode ? "bg-white/5 border-white/10" : "bg-slate-100 border-slate-200")}>
+                  <button onClick={() => setViewMode('grid')} className={cn("p-2 rounded-lg transition-all", viewMode === 'grid' ? (isDarkMode ? "bg-white text-black" : "bg-white text-indigo-600 shadow-sm") : "text-slate-400 hover:text-slate-600")}><Layout size={14} /></button>
+                  <button onClick={() => setViewMode('heatmap')} className={cn("p-2 rounded-lg transition-all", viewMode === 'heatmap' ? (isDarkMode ? "bg-white text-black" : "bg-white text-indigo-600 shadow-sm") : "text-slate-400 hover:text-slate-600")}><Activity size={14} /></button>
+               </div>
             </div>
-          </div>
-
-          <div className="flex flex-col md:flex-row items-center gap-6 border-t border-slate-50 pt-3">
-             <div className="flex items-center gap-3">
-                <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Filter Role:</span>
-                <div className="flex items-center gap-1.5">
-                   {rolesList.map(r => (
-                     <button 
-                       key={r}
-                       onClick={() => setSelectedRole(r)}
-                       className={cn(
-                         "px-3 py-1 rounded-lg text-[9px] font-black uppercase tracking-widest transition-all",
-                         selectedRole === r ? "bg-indigo-600 text-white" : "bg-slate-100 text-slate-400 hover:bg-slate-200"
-                       )}
-                     >
-                       {r.replace('_', ' ')}
-                     </button>
-                   ))}
-                </div>
-             </div>
-
-             <div className="flex items-center gap-3 md:ml-auto">
-                <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Sort By:</span>
-                <div className="flex items-center gap-1.5">
-                   {[
-                     { label: 'Name', value: 'name' },
-                     { label: 'Workload', value: 'workload' },
-                     { label: 'Dept', value: 'dept' }
-                   ].map(s => (
-                     <button 
-                       key={s.value}
-                       onClick={() => setSortBy(s.value)}
-                       className={cn(
-                         "px-3 py-1 rounded-lg text-[9px] font-black uppercase tracking-widest transition-all",
-                         sortBy === s.value ? "bg-slate-900 text-white" : "bg-white text-slate-400 border border-slate-100"
-                       )}
-                     >
-                       {s.label}
-                     </button>
-                   ))}
-                </div>
-             </div>
           </div>
         </div>
       </section>
 
-      {/* Team Grid */}
-      <section className="max-w-7xl mx-auto px-6">
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-8">
-          <AnimatePresence mode="popLayout">
-            {filteredUsers.map((member, index) => {
-              const workload = getUserWorkload(member.id);
-              return (
-              <motion.div
-                key={member.id}
-                layout
-                initial={{ opacity: 0, y: 30 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, scale: 0.9 }}
-                transition={{ duration: 0.5, delay: index * 0.05 }}
-                className="group relative bg-white p-8 rounded-[2.5rem] border border-slate-100 shadow-[0_8px_30px_rgb(0,0,0,0.02)] hover:shadow-2xl hover:shadow-indigo-100/30 transition-all duration-500 hover:-translate-y-3 overflow-hidden"
-              >
-                {/* Visual Accent */}
-                <div className="absolute top-0 right-0 w-40 h-40 bg-slate-50 rounded-full blur-3xl -mr-20 -mt-20 group-hover:bg-indigo-100/40 transition-colors duration-700" />
+      {/* Grid View */}
+      {viewMode === 'grid' && (
+        <section className="max-w-7xl mx-auto px-6">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+            <AnimatePresence mode="popLayout">
+              {filteredUsers.map((member, index) => {
+                const workload = getUserWorkload(member.id);
+                const isOverloaded = workload > 5;
                 
-                {/* Top Bar Actions */}
-                <div className="absolute top-6 right-6 z-20 flex gap-2">
-                  {isAdmin && member.id !== user?.id && (
-                    <button 
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        setEditingUser(member);
-                      }}
-                      className="p-2.5 bg-white/80 backdrop-blur-md shadow-lg rounded-xl border border-slate-100 text-slate-400 hover:text-indigo-600 hover:border-indigo-100 transition-all opacity-0 group-hover:opacity-100"
-                    >
-                      <Settings2 size={16} />
-                    </button>
+                return (
+                <motion.div
+                  key={member.id} layout
+                  initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, scale: 0.9 }}
+                  transition={{ duration: 0.4, delay: index * 0.05 }}
+                  className={cn(
+                    "group relative p-6 rounded-[2rem] border transition-all duration-500 hover:-translate-y-2 overflow-hidden cursor-pointer",
+                    isDarkMode ? "bg-white/[0.02] border-white/5 hover:border-white/10 hover:bg-white/[0.04]" : "bg-white border-slate-200 hover:shadow-[0_20px_40px_-15px_rgba(0,0,0,0.1)]"
                   )}
-                  <button 
-                    onClick={() => setViewingProfile(member)}
-                    className="p-2.5 bg-white/80 backdrop-blur-md shadow-lg rounded-xl border border-slate-100 text-slate-400 hover:text-indigo-600 hover:border-indigo-100 transition-all opacity-0 group-hover:opacity-100"
-                  >
-                    <ExternalLink size={16} />
-                  </button>
-                </div>
-
-                <div className="relative z-10 flex flex-col cursor-pointer" onClick={() => setViewingProfile(member)}>
-                  <div className="mb-8 relative self-center">
-                     <div className="absolute inset-0 bg-indigo-100/50 rounded-full blur-2xl scale-0 group-hover:scale-150 transition-transform duration-700" />
-                     <Avatar 
-                        initials={member.initials || '??'} 
-                        fullName={member.fullName} 
-                        size={112}
-                        className={cn(
-                          "ring-8 ring-white shadow-2xl group-hover:scale-105 transition-transform duration-500",
-                          member.id === user?.id && "ring-indigo-100" // Highlight current user
-                        )}
-                     />
-                     {(member.role === 'admin' || member.role === 'master_admin') && (
-                       <div className="absolute -bottom-1 -right-1 w-9 h-9 bg-indigo-600 rounded-2xl flex items-center justify-center text-white border-4 border-white shadow-xl rotate-12">
-                         <Shield size={16} fill="currentColor" />
-                       </div>
-                     )}
-                     {member.id === user?.id && (
-                        <div className="absolute top-0 -left-2 px-2 py-1 bg-slate-900 text-white text-[8px] font-black uppercase tracking-widest rounded shadow-lg -rotate-12 border border-slate-700">
-                          You
-                        </div>
-                     )}
-                  </div>
-
-                  <h3 className="text-xl font-black tracking-tight text-slate-900 group-hover:text-indigo-600 transition-colors text-center">
-                    {member.fullName}
-                  </h3>
+                  onClick={() => setViewingProfile(member)}
+                >
+                  {/* Decorative Gradient Background */}
+                  <div className={cn("absolute top-0 right-0 w-32 h-32 rounded-full blur-3xl -mr-16 -mt-16 transition-colors duration-700 pointer-events-none", isDarkMode ? "bg-indigo-500/10 group-hover:bg-indigo-500/20" : "bg-indigo-100/50 group-hover:bg-indigo-200/60")} />
                   
-                  <div className="flex items-center justify-center gap-2 mt-2 mb-6">
-                    <span className="text-[9px] font-black text-slate-400 uppercase tracking-[0.2em]">{member.department || 'Operations Officer'}</span>
-                    <div className="w-1 h-1 rounded-full bg-slate-200" />
-                    <span className="text-[9px] font-black text-indigo-500 uppercase tracking-[0.2em]">{member.role?.replace('_', ' ')}</span>
+                  {/* Actions */}
+                  <div className="absolute top-4 right-4 z-20 flex flex-col gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
+                    {isAdmin && member.id !== user?.id && (
+                      <button onClick={(e) => { e.stopPropagation(); setEditingUser(member); }} className={cn("p-2 rounded-xl backdrop-blur-md border transition-all", isDarkMode ? "bg-white/10 border-white/10 text-slate-300 hover:text-white hover:bg-white/20" : "bg-white/80 border-slate-200 text-slate-500 hover:text-indigo-600 shadow-sm")}>
+                        <Settings2 size={14} />
+                      </button>
+                    )}
                   </div>
 
-                  {/* Operational Metrics - High Fidelity */}
-                  <div className="grid grid-cols-2 gap-2 mb-6">
-                     <div className="p-3 bg-slate-50 rounded-xl border border-slate-100/50 group-hover:bg-white group-hover:border-indigo-100 transition-all">
-                        <p className="text-[7px] font-black text-slate-400 uppercase tracking-widest mb-1">Utilization</p>
-                        <p className="text-sm font-black text-slate-900">{Math.min(100, Math.round((workload / 6) * 100))}%</p>
-                     </div>
-                     <div className="p-3 bg-slate-50 rounded-xl border border-slate-100/50 group-hover:bg-white group-hover:border-indigo-100 transition-all">
-                        <p className="text-[7px] font-black text-slate-400 uppercase tracking-widest mb-1">Queue</p>
-                        <p className="text-sm font-black text-slate-900">{workload} Active</p>
-                     </div>
+                  <div className="relative z-10 flex flex-col items-center">
+                    <div className="mb-6 relative">
+                       <Avatar 
+                          initials={member.initials || '??'} 
+                          fullName={member.fullName} 
+                          size={96}
+                          className={cn(
+                            "ring-4 transition-transform duration-500 group-hover:scale-105", 
+                            isDarkMode ? "ring-white/10" : "ring-slate-50",
+                            member.id === user?.id && (isDarkMode ? "ring-indigo-500/50" : "ring-indigo-200")
+                          )}
+                       />
+                       {(member.role === 'admin' || member.role === 'master_admin') && (
+                         <div className={cn("absolute -bottom-1 -right-1 w-8 h-8 rounded-xl flex items-center justify-center border-[3px] shadow-lg", isDarkMode ? "bg-indigo-500 border-[#09090b] text-white" : "bg-indigo-600 border-white text-white")}>
+                           <Shield size={14} fill="currentColor" />
+                         </div>
+                       )}
+                       {isOverloaded && (
+                         <div className="absolute top-0 -left-2 w-6 h-6 rounded-full bg-rose-500 text-white flex items-center justify-center text-[10px] font-black border-2 border-white shadow-lg animate-bounce" title="High Workload Alert">
+                           🔥
+                         </div>
+                       )}
+                    </div>
+
+                    <h3 className={cn("text-xl font-black tracking-tight group-hover:text-indigo-500 transition-colors text-center font-display", isDarkMode ? "text-white" : "text-slate-900")}>
+                      {member.fullName}
+                    </h3>
+                    
+                    <div className="flex items-center justify-center gap-2 mt-2 mb-6">
+                      <span className={cn("text-[8px] font-black uppercase tracking-widest px-2 py-1 rounded border", isDarkMode ? "bg-white/5 border-white/10 text-slate-400" : "bg-slate-50 border-slate-200 text-slate-500")}>{member.department || 'Operations'}</span>
+                      <span className={cn("text-[8px] font-black uppercase tracking-widest px-2 py-1 rounded border", isDarkMode ? "bg-indigo-500/10 border-indigo-500/20 text-indigo-400" : "bg-indigo-50 border-indigo-200 text-indigo-600")}>{member.role?.replace('_', ' ')}</span>
+                    </div>
+
+                    <div className="w-full space-y-3 mb-6">
+                       <div className="flex justify-between items-end">
+                         <span className={cn("text-[9px] font-black uppercase tracking-widest", isDarkMode ? "text-slate-500" : "text-slate-400")}>Capacity</span>
+                         <span className={cn("text-xs font-black", isOverloaded ? "text-rose-500" : (isDarkMode ? "text-white" : "text-slate-900"))}>{workload} Active</span>
+                       </div>
+                       <div className={cn("w-full h-1.5 rounded-full overflow-hidden", isDarkMode ? "bg-white/10" : "bg-slate-100")}>
+                         <div className={cn("h-full rounded-full transition-all duration-1000", isOverloaded ? "bg-rose-500" : "bg-indigo-500")} style={{ width: `${Math.min((workload / 6) * 100, 100)}%` }} />
+                       </div>
+                    </div>
+
+                    <div className="flex gap-2 w-full">
+                       <button className={cn("flex-1 py-2.5 rounded-xl text-[10px] font-black uppercase tracking-[0.2em] transition-all", isDarkMode ? "bg-white/10 hover:bg-white/20 text-white" : "bg-slate-900 hover:bg-slate-800 text-white")}>
+                         Sync
+                       </button>
+                       <button className={cn("w-10 h-10 flex items-center justify-center rounded-xl transition-all border", isDarkMode ? "bg-transparent border-white/10 text-slate-400 hover:text-white hover:bg-white/10" : "bg-white border-slate-200 text-slate-500 hover:bg-slate-50 hover:text-indigo-600")}>
+                         <MessageSquare size={14} />
+                       </button>
+                    </div>
                   </div>
-
-                  <div className="flex items-center justify-center gap-2">
-                    <button className="flex-[2] h-10 bg-slate-900 text-white rounded-xl text-[9px] font-black uppercase tracking-widest hover:bg-black transition-all shadow-lg active:scale-95">
-                       Sync Protocol
-                    </button>
-                    <button className="flex-1 h-10 flex items-center justify-center bg-slate-50 rounded-xl text-slate-400 hover:bg-slate-100 hover:text-slate-900 transition-all border border-slate-100 active:scale-95">
-                       <Mail size={14} />
-                    </button>
-                  </div>
-                </div>
-              </motion.div>
-            );
-            })}
-          </AnimatePresence>
-
-          {/* Invite Card - Only for Admins */}
-          {isAdmin && (
-            <motion.button
-              initial={{ opacity: 0, scale: 0.9 }}
-              animate={{ opacity: 1, scale: 1 }}
-              whileHover={{ scale: 1.02, y: -8 }}
-              whileTap={{ scale: 0.98 }}
-              onClick={() => setShowInviteModal(true)}
-              className="group relative p-10 rounded-[2.5rem] border-2 border-dashed border-slate-200 hover:border-indigo-400 hover:bg-indigo-50/10 flex flex-col items-center justify-center text-center transition-all duration-300 min-h-[440px]"
-            >
-              <div className="w-20 h-20 bg-slate-50 rounded-[2rem] flex items-center justify-center mb-6 group-hover:bg-indigo-100 transition-all shadow-inner group-hover:rotate-12">
-                <Plus size={40} className="text-slate-300 group-hover:text-indigo-600" />
-              </div>
-              <h3 className="text-xl font-black text-slate-900 tracking-tight">Deploy New Talent</h3>
-              <p className="text-[10px] text-slate-400 font-bold mt-2 uppercase tracking-[0.2em] max-w-[200px] leading-relaxed">Expand your creative production capacity</p>
-            </motion.button>
-          )}
-        </div>
-
-        {filteredUsers.length === 0 && (
-          <div className="py-24 text-center">
-            <div className="w-20 h-20 bg-slate-100 rounded-full flex items-center justify-center mx-auto mb-6">
-              <Users size={32} className="text-slate-300" />
-            </div>
-            <h3 className="text-xl font-bold text-slate-900 uppercase tracking-tight">No members found</h3>
-            <p className="text-slate-400 text-sm mt-1 uppercase font-black tracking-widest">Adjust your search or filter terms</p>
+                </motion.div>
+               );
+              })}
+            </AnimatePresence>
           </div>
+        </section>
+      )}
+
+      {/* Heatmap/Activity View */}
+      {viewMode === 'heatmap' && (
+        <section className="max-w-7xl mx-auto px-6">
+           <div className={cn("p-8 rounded-[2rem] border overflow-x-auto", isDarkMode ? "bg-white/5 border-white/5" : "bg-white border-slate-200 shadow-sm")}>
+              <div className="min-w-[800px]">
+                 <div className="grid grid-cols-12 gap-4 mb-4 pb-4 border-b border-dashed border-slate-200 dark:border-white/10">
+                    <div className="col-span-3 text-[10px] font-black uppercase tracking-widest text-app-muted">Node Roster</div>
+                    <div className="col-span-9 grid grid-cols-5 gap-2 text-[10px] font-black uppercase tracking-widest text-app-muted opacity-50 px-2">
+                       <div>Phase 1</div><div>Phase 2</div><div>Phase 3</div><div>Phase 4</div><div>Phase 5</div>
+                    </div>
+                 </div>
+                 <div className="space-y-4">
+                    {filteredUsers.map(member => {
+                       const workload = getUserWorkload(member.id);
+                       return (
+                         <div key={member.id} className="grid grid-cols-12 gap-4 items-center group cursor-pointer" onClick={() => setViewingProfile(member)}>
+                            <div className="col-span-3 flex items-center gap-3">
+                               <Avatar initials={member.initials} size={32} />
+                               <div className="truncate">
+                                  <div className={cn("text-xs font-bold truncate group-hover:text-indigo-500 transition-colors", isDarkMode ? "text-slate-300" : "text-slate-800")}>{member.fullName}</div>
+                                  <div className="text-[9px] font-black uppercase tracking-widest text-app-muted">{member.department}</div>
+                               </div>
+                            </div>
+                            <div className="col-span-9 grid grid-cols-5 gap-2 px-2">
+                               {[1,2,3,4,5].map(cell => {
+                                 const active = cell <= workload;
+                                 return (
+                                   <div key={cell} className={cn(
+                                     "h-6 rounded-md border transition-all duration-500",
+                                     active 
+                                      ? (workload > 5 ? "bg-rose-500/80 border-rose-500/50" : "bg-indigo-500/80 border-indigo-500/50 shadow-[0_0_10px_rgba(99,102,241,0.2)]")
+                                      : (isDarkMode ? "bg-white/5 border-white/5" : "bg-slate-50 border-slate-100")
+                                   )} />
+                                 );
+                               })}
+                            </div>
+                         </div>
+                       );
+                    })}
+                 </div>
+              </div>
+           </div>
+        </section>
+      )}
+
+      {/* Slideout Modals / Overlays handled here (same robust logic, updated styling) */}
+      <AnimatePresence>
+        {viewingProfile && (
+          <>
+            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setViewingProfile(null)} className="fixed inset-0 bg-black/60 backdrop-blur-sm z-[105]" />
+            <motion.div initial={{ x: '100%' }} animate={{ x: 0 }} exit={{ x: '100%' }} transition={{ type: "spring", damping: 30, stiffness: 300 }} className={cn("fixed right-0 top-0 bottom-0 w-full max-w-xl shadow-2xl z-[106] flex flex-col border-l", isDarkMode ? "bg-[#111113] border-white/10" : "bg-white border-slate-200")}>
+               <div className={cn("p-8 pb-6 border-b shrink-0", isDarkMode ? "border-white/10" : "border-slate-100")}>
+                  <div className="flex justify-between items-start mb-8">
+                     <div className="flex gap-5 items-center">
+                        <Avatar initials={viewingProfile.initials} size={72} className={cn("ring-4", isDarkMode ? "ring-white/10" : "ring-slate-100")} />
+                        <div>
+                           <h2 className={cn("text-3xl font-black font-display tracking-tight leading-none mb-2", isDarkMode ? "text-white" : "text-slate-900")}>{viewingProfile.fullName}</h2>
+                           <p className="text-sm font-bold text-app-muted">{viewingProfile.email}</p>
+                        </div>
+                     </div>
+                     <button onClick={() => setViewingProfile(null)} className={cn("p-2 rounded-xl transition-colors", isDarkMode ? "hover:bg-white/10 text-slate-400" : "hover:bg-slate-100 text-slate-500")}>
+                        <X size={20} />
+                     </button>
+                  </div>
+                  <div className="flex gap-2 mb-4">
+                     <Badge label={`DEPT: ${viewingProfile.department || 'OPS'}`} color="slate" />
+                     <Badge label={`ROLE: ${viewingProfile.role}`} color="indigo" />
+                  </div>
+               </div>
+
+               <div className="flex-1 overflow-y-auto px-8 py-8 space-y-10 scrollbar-hide">
+                  <div className="grid grid-cols-2 gap-4">
+                     <div className={cn("p-5 rounded-2xl border flex flex-col", isDarkMode ? "bg-white/5 border-white/10" : "bg-slate-50 border-slate-200")}>
+                        <Activity size={16} className="text-indigo-500 mb-2" />
+                        <span className="text-[10px] font-black uppercase tracking-widest text-app-muted mb-1">Queue Load</span>
+                        <span className={cn("text-2xl font-black", isDarkMode ? "text-white" : "text-slate-900")}>{getUserWorkload(viewingProfile.id)} Tracks</span>
+                     </div>
+                     <div className={cn("p-5 rounded-2xl border flex flex-col", isDarkMode ? "bg-white/5 border-white/10" : "bg-slate-50 border-slate-200")}>
+                        <Star size={16} className="text-emerald-500 mb-2" />
+                        <span className="text-[10px] font-black uppercase tracking-widest text-app-muted mb-1">Clearance</span>
+                        <span className={cn("text-2xl font-black", isDarkMode ? "text-white" : "text-slate-900")}>Level {isAdmin? 'Alpha' : 'Beta'}</span>
+                     </div>
+                  </div>
+
+                  <div>
+                     <h3 className={cn("text-[11px] font-black uppercase tracking-[0.2em] mb-4 flex items-center gap-2", isDarkMode ? "text-slate-400" : "text-slate-500")}>
+                        <Zap size={14} className="text-indigo-500" /> Active Roster Assignments
+                     </h3>
+                     <div className="space-y-3">
+                        {getUserDeliverables(viewingProfile.id).length > 0 ? (
+                           getUserDeliverables(viewingProfile.id).map(del => (
+                             <div key={del.id} className={cn("p-4 rounded-xl border flex items-center justify-between gap-4 transition-all hover:border-indigo-500/50", isDarkMode ? "bg-white/5 border-white/10" : "bg-white border-slate-200 shadow-sm")}>
+                                <div className="flex items-center gap-3 truncate">
+                                   <ChannelIcon channel={del.channel} size={16} />
+                                   <span className={cn("text-sm font-bold truncate", isDarkMode ? "text-slate-200" : "text-slate-800")}>{del.title}</span>
+                                </div>
+                                <div className={cn("px-2 py-1 rounded text-[8px] font-black uppercase tracking-widest shrink-0", STATUS_CONFIG[del.status]?.bgColor, STATUS_CONFIG[del.status]?.color)}>
+                                   {del.status.replace('_', ' ')}
+                                </div>
+                             </div>
+                           ))
+                        ) : (
+                           <div className={cn("p-8 rounded-xl border border-dashed text-center", isDarkMode ? "border-white/10 bg-white/[0.02]" : "border-slate-300 bg-slate-50")}>
+                              <span className="text-[10px] font-black uppercase tracking-widest text-app-muted">Unit Idle. No active operations mapped.</span>
+                           </div>
+                        )}
+                     </div>
+                  </div>
+               </div>
+            </motion.div>
+          </>
         )}
-      </section>
+      </AnimatePresence>
 
-      {/* Footer Info */}
-      <section className="max-w-7xl mx-auto px-6 mt-32">
-        <div className="p-12 bg-[#F5F5F7] rounded-[3rem] flex flex-col md:flex-row items-center justify-between gap-12">
-          <div className="space-y-4 text-center md:text-left">
-            <h2 className="text-3xl font-bold tracking-tight">Work with the best.</h2>
-            <p className="text-slate-500 max-w-md font-medium leading-relaxed">
-              We're always looking for talented individuals to join our mission in transforming how marketing happens.
-            </p>
-            <div className="flex flex-wrap items-center justify-center md:justify-start gap-4 pt-4">
-              <div className="flex items-center gap-2 px-4 py-2 bg-white rounded-full border border-slate-200 text-[10px] font-black uppercase tracking-widest text-slate-600">
-                <Globe size={14} /> Global Remote
-              </div>
-              <div className="flex items-center gap-2 px-4 py-2 bg-white rounded-full border border-slate-200 text-[10px] font-black uppercase tracking-widest text-slate-600">
-                <Layout size={14} /> Creative First
-              </div>
+      <div className="mt-32 px-6 max-w-7xl mx-auto">
+         <div className={cn("w-full h-px", isDarkMode ? "bg-white/10" : "bg-slate-200")} />
+         <div className="py-12 flex flex-col md:flex-row items-center justify-between gap-6 opacity-60">
+            <div className="flex items-center gap-2">
+               <div className="w-2 h-2 bg-indigo-500 rounded-full" />
+               <span className={cn("text-[10px] font-black uppercase tracking-widest", isDarkMode ? "text-slate-500" : "text-slate-400")}>System V4.2 Online</span>
             </div>
-          </div>
-          <button className="px-10 py-5 bg-[#1D1D1F] text-white rounded-full font-bold text-lg hover:scale-105 active:scale-95 transition-all shadow-2xl shadow-slate-300">
-            View Careers
-          </button>
-        </div>
-      </section>
+            <span className={cn("text-[10px] font-black uppercase tracking-widest", isDarkMode ? "text-slate-500" : "text-slate-400")}>BRANDTOM & BRANDTER INTELLIGENCE</span>
+         </div>
+      </div>
+      
     </div>
   );
+}
+
+function Badge({ label, color }) {
+  const { isDarkMode } = useUIStore();
+  const base = "px-2 py-1 rounded text-[8px] font-black uppercase tracking-widest border";
+  if (color === 'indigo') return <div className={cn(base, isDarkMode ? "bg-indigo-500/20 text-indigo-400 border-indigo-500/30" : "bg-indigo-50 text-indigo-600 border-indigo-100")}>{label}</div>;
+  return <div className={cn(base, isDarkMode ? "bg-white/10 text-slate-300 border-white/20" : "bg-slate-100 text-slate-600 border-slate-200")}>{label}</div>;
 }

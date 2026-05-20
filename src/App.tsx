@@ -13,6 +13,7 @@ import CampaignsPage from './pages/CampaignsPage';
 import CampaignNewPage from './pages/CampaignNewPage';
 import CampaignDetailPage from './pages/CampaignDetailPage';
 import DeliverablesPage from './pages/DeliverablesPage';
+import DeliverableNewPage from './pages/DeliverableNewPage';
 import ApprovalsPage from './pages/ApprovalsPage';
 import ReportsPage from './pages/ReportsPage';
 import AdminPage from './pages/AdminPage';
@@ -70,6 +71,7 @@ export default function App() {
           <Route path="campaigns/new" element={<CampaignNewPage />} />
           <Route path="campaigns/:id" element={<CampaignDetailPage />} />
           <Route path="deliverables" element={<DeliverablesPage />} />
+          <Route path="deliverables/new" element={<DeliverableNewPage />} />
           <Route path="approvals" element={<ApprovalsPage />} />
           <Route path="calendar" element={<CalendarPage />} />
           <Route path="reports" element={<ReportsPage />} />

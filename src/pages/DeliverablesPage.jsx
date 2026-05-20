@@ -43,10 +43,17 @@ export default function DeliverablesPage() {
   const [confirmDelete, setConfirmDelete] = useState({ isOpen: false, id: null, title: '' });
   const [viewingAsset, setViewingAsset] = useState(null);
   const [selectedDeliverables, setSelectedDeliverables] = useState([]);
+  const [metricFilter, setMetricFilter] = useState('all'); // all, audit, approved, risk
 
   const filteredDeliverables = useMemo(() => {
     let result = deliverables.filter(d => {
       if (d.deleted) return false;
+
+      // Telemetry Quick Metric Filters
+      if (metricFilter === 'audit' && !(d.status === 'draft' || d.status === 'in_progress' || d.status === 'review' || d.status === 'pending_approval')) return false;
+      if (metricFilter === 'approved' && !(d.status === 'approved' || d.status === 'completed' || d.status === 'live' || d.status === 'active')) return false;
+      if (metricFilter === 'risk' && !(d.status === 'on_hold' || d.status === 'cancelled' || d.creativeStatus === 'rejected')) return false;
+
       const matchesSearch = d.title.toLowerCase().includes(searchQuery.toLowerCase());
       const matchesChannel = channelFilters.length === 0 || channelFilters.includes(d.channel);
       const matchesStatus = statusFilters.length === 0 || statusFilters.includes(d.status);
@@ -72,7 +79,7 @@ export default function DeliverablesPage() {
     });
 
     return result;
-  }, [deliverables, searchQuery, channelFilters, statusFilters, campaignFilters, ownerFilters, sortField, sortOrder]);
+  }, [deliverables, searchQuery, channelFilters, statusFilters, campaignFilters, ownerFilters, sortField, sortOrder, metricFilter]);
 
   const toggleFilter = (type, value) => {
     const setters = {
@@ -472,7 +479,21 @@ export default function DeliverablesPage() {
         >
           <div className="flex items-center gap-2">
             <h1 className={cn("text-lg font-black tracking-tighter italic font-display uppercase", isDarkMode ? "text-white" : "text-slate-900")}>Deliverables</h1>
-            <div className={cn("px-1.5 py-0.5 text-[7px] font-black uppercase tracking-widest rounded leading-none border", isDarkMode ? "bg-emerald-500/10 text-emerald-400 border-emerald-500/20" : "bg-emerald-50 text-emerald-600 border-emerald-100")}>Telemetry Active</div>
+            <div className={cn("flex items-center gap-1.5 px-1.5 py-0.5 text-[7px] font-black uppercase tracking-widest rounded leading-none border", isDarkMode ? "bg-emerald-500/10 text-emerald-400 border-emerald-500/20" : "bg-emerald-50 text-emerald-600 border-emerald-100")}>
+              <span className="relative flex h-1 w-1">
+                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+                <span className="relative inline-flex rounded-full h-1 w-1 bg-emerald-500"></span>
+              </span>
+              Telemetry Active
+            </div>
+            {metricFilter !== 'all' && (
+              <button
+                onClick={() => setMetricFilter('all')}
+                className="flex items-center gap-1.5 px-1.5 py-0.5 text-[7px] font-black uppercase tracking-widest rounded border bg-indigo-500/10 text-indigo-400 border-indigo-500/20 hover:bg-indigo-500/20 transition-all select-none"
+              >
+                Reset Grid: <span className="underline">{metricFilter}</span> ×
+              </button>
+            )}
           </div>
           <p className="text-app-muted text-[9px] font-medium tracking-tight uppercase">Operational Asset Tracking</p>
         </motion.div>
@@ -481,22 +502,43 @@ export default function DeliverablesPage() {
       {/* Global Deliverables Intelligence */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 px-1 pb-4">
         {[
-          { label: 'Network Assets', value: deliverables.filter(d => !d.deleted).length, sub: 'Total Production', icon: Layers, color: isDarkMode ? 'text-white' : 'text-slate-900', bg: isDarkMode ? 'bg-white/5' : 'bg-slate-50' },
-          { label: 'Audit Queue', value: deliverables.filter(d => !d.deleted && (d.status === 'draft' || d.status === 'in_progress')).length, sub: 'Needs Verification', icon: Clock, color: isDarkMode ? 'text-amber-400' : 'text-amber-600', bg: isDarkMode ? 'bg-amber-500/10' : 'bg-amber-50' },
-          { label: 'Approved Nodes', value: deliverables.filter(d => !d.deleted && d.status === 'approved').length, sub: 'Ready for Deploy', icon: ShieldCheck, color: isDarkMode ? 'text-emerald-400' : 'text-emerald-600', bg: isDarkMode ? 'bg-emerald-500/10' : 'bg-emerald-50' },
-          { label: 'Risk Factors', value: deliverables.filter(d => !d.deleted && d.creativeStatus === 'rejected').length, sub: 'Manual Review Required', icon: ShieldAlert, color: isDarkMode ? 'text-rose-400' : 'text-rose-600', bg: isDarkMode ? 'bg-rose-500/10' : 'bg-rose-50' },
-        ].map((stat, i) => (
-          <div key={i} className={cn("p-3 rounded-xl border shadow-sm flex items-center justify-between group transition-all", isDarkMode ? "bg-app-card border-app-border hover:border-accent/40" : "bg-white border-slate-200 hover:border-indigo-100")}>
-            <div>
-              <h4 className="text-[8px] font-black text-app-muted uppercase tracking-widest mb-0.5">{stat.label}</h4>
-              <p className={cn("text-xl font-black leading-none tracking-tighter", isDarkMode ? "text-white" : "text-slate-900")}>{stat.value}</p>
-              <p className="text-[7px] font-bold text-app-muted uppercase tracking-widest mt-1">{stat.sub}</p>
+          { id: 'all', label: 'Network Assets', value: deliverables.filter(d => !d.deleted).length, sub: 'Total Production', icon: Layers, color: isDarkMode ? 'text-white' : 'text-slate-900', bg: isDarkMode ? 'bg-white/5' : 'bg-slate-50' },
+          { id: 'audit', label: 'Audit Queue', value: deliverables.filter(d => !d.deleted && (d.status === 'draft' || d.status === 'in_progress' || d.status === 'review' || d.status === 'pending_approval')).length, sub: 'Needs Verification', icon: Clock, color: isDarkMode ? 'text-amber-400' : 'text-amber-600', bg: isDarkMode ? 'bg-amber-500/10' : 'bg-amber-50' },
+          { id: 'approved', label: 'Approved Nodes', value: deliverables.filter(d => !d.deleted && (d.status === 'approved' || d.status === 'completed' || d.status === 'live' || d.status === 'active')).length, sub: 'Ready for Deploy', icon: ShieldCheck, color: isDarkMode ? 'text-emerald-400' : 'text-emerald-600', bg: isDarkMode ? 'bg-emerald-500/10' : 'bg-emerald-50' },
+          { id: 'risk', label: 'Risk Factors', value: deliverables.filter(d => !d.deleted && (d.status === 'on_hold' || d.status === 'cancelled' || d.creativeStatus === 'rejected')).length, sub: 'Manual Review Required', icon: ShieldAlert, color: isDarkMode ? 'text-rose-400' : 'text-rose-600', bg: isDarkMode ? 'bg-rose-500/10' : 'bg-rose-50' },
+        ].map((stat) => {
+          const isActive = metricFilter === stat.id;
+          return (
+            <div 
+              key={stat.id} 
+              onClick={() => setMetricFilter(isActive ? 'all' : stat.id)}
+              className={cn(
+                "p-3 rounded-xl border shadow-sm flex items-center justify-between group transition-all cursor-pointer select-none relative overflow-hidden",
+                isActive 
+                  ? (isDarkMode ? "bg-indigo-950/40 border-indigo-500 ring-1 ring-indigo-500 shadow-indigo-500/10 scale-[1.02]" : "bg-indigo-50 border-indigo-400 ring-1 ring-indigo-400 shadow-indigo-150 scale-[1.02]")
+                  : (isDarkMode ? "bg-app-card border-app-border hover:border-white/15 hover:bg-slate-900/60" : "bg-white border-slate-200 hover:border-indigo-200 hover:bg-slate-50")
+              )}
+            >
+              <div>
+                <h4 className={cn("text-[8px] font-black uppercase tracking-widest mb-0.5", isDarkMode ? "text-slate-400" : "text-slate-500")}>
+                  {stat.label}
+                </h4>
+                <p className={cn("text-xl font-black leading-none tracking-tighter", isDarkMode ? "text-white" : "text-slate-950")}>
+                  {stat.value}
+                </p>
+                <p className={cn("text-[7px] font-bold uppercase tracking-widest mt-1", isDarkMode ? "text-slate-500" : "text-slate-400")}>
+                  {stat.sub}
+                </p>
+              </div>
+              <div className={cn("p-1.5 rounded-lg transition-transform group-hover:scale-110 shrink-0", stat.bg, stat.color)}>
+                <stat.icon size={14} strokeWidth={2.5} />
+              </div>
+              {isActive && (
+                <div className="absolute top-0 inset-x-0 h-0.5 bg-indigo-500" />
+              )}
             </div>
-            <div className={cn("p-1.5 rounded-lg group-hover:scale-110 transition-transform", stat.bg, stat.color)}>
-              <stat.icon size={14} strokeWidth={2.5} />
-            </div>
-          </div>
-        ))}
+          );
+        })}
       </div>
 
       <div className={cn("p-2 md:p-3 rounded-xl border shadow-sm space-y-3", isDarkMode ? "bg-white/5 border-white/5 backdrop-blur-xl" : "bg-white/60 border-slate-200/60 backdrop-blur-xl")}>

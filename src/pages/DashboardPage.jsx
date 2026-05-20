@@ -15,6 +15,8 @@ import { Avatar } from '@/components/ui/Avatar';
 import { formatRelative } from '@/lib/dateUtils';
 import { motion } from 'motion/react';
 import { cn } from '@/lib/utils';
+import Interactive3DOrb from '@/components/dashboard/Interactive3DOrb';
+import BudgetForecaster from '@/components/dashboard/BudgetForecaster';
 
 export default function DashboardPage() {
   const { user, users } = useAuthStore();
@@ -140,13 +142,24 @@ export default function DashboardPage() {
         variants={containerVariants}
         initial="hidden"
         animate="visible"
-        className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4"
+        className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-6 gap-4"
       >
+        {/* 3D Orb Hero Card - Spans 2 columns under desktop */}
+        <motion.div
+          variants={itemVariants}
+          className={cn(
+            "md:col-span-2 card-premium h-44 relative overflow-hidden transition-all duration-700 hover:-translate-y-2 hover:shadow-2xl hover:shadow-indigo-500/10 hover:border-indigo-500/30",
+            isDarkMode ? "bg-app-card border-white/5" : "bg-white border-slate-200/60"
+          )}
+        >
+          <Interactive3DOrb />
+        </motion.div>
+
         {stats.map((stat, i) => (
           <motion.div 
             key={stat.label} 
             variants={itemVariants}
-            className={cn("group card-premium p-6 flex flex-col justify-between h-44 relative overflow-hidden transition-all duration-700 hover:-translate-y-2", isDarkMode ? "bg-app-card border-white/5 hover:border-accent/40" : "bg-white border-slate-200/60 hover:shadow-2xl hover:shadow-indigo-500/10 hover:border-indigo-100")}
+            className={cn("group card-premium p-6 flex flex-col justify-between h-44 relative overflow-hidden transition-all duration-700 hover:-translate-y-2 lg:col-span-1", isDarkMode ? "bg-app-card border-white/5 hover:border-accent/40" : "bg-white border-slate-200/60 hover:shadow-2xl hover:shadow-indigo-500/10 hover:border-indigo-100")}
           >
             <div className="relative z-10 flex items-start justify-between">
               <div className={cn("p-2 rounded-xl transition-all duration-300 shadow-sm", isDarkMode ? "bg-white/5" : "bg-slate-50", stat.color)}>
@@ -156,7 +169,7 @@ export default function DashboardPage() {
             </div>
             
             <div className="relative z-10 mt-4">
-              <h3 className={cn("text-3xl font-semibold tracking-tight group-hover:-translate-y-0.5 transition-all duration-300 font-display", isDarkMode ? "text-white" : "text-slate-900")}>
+              <h3 className={cn("text-3.5xl font-bold tracking-tight group-hover:-translate-y-0.5 transition-all duration-300 font-display", isDarkMode ? "text-white" : "text-slate-900")}>
                 {stat.value}
               </h3>
               <div className="flex items-center justify-between mt-2 pt-2 border-t border-transparent group-hover:border-app-border transition-all">
@@ -166,6 +179,15 @@ export default function DashboardPage() {
             </div>
           </motion.div>
         ))}
+      </motion.div>
+
+      {/* Dynamic heavy investment forecaster widget */}
+      <motion.div
+        initial={{ opacity: 0, y: 15 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ delay: 0.15 }}
+      >
+        <BudgetForecaster />
       </motion.div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
