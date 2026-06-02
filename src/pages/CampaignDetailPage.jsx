@@ -200,25 +200,33 @@ export default function CampaignDetailPage() {
     );
   }
 
-  const handleDeliverableSave = (data) => {
-    if (editingDeliverable) {
-      updateDeliverable(editingDeliverable.id, data, user?.id);
-      toast.success('Deliverable updated!');
-    } else {
-      addDeliverable({
-        ...data,
-        campaignId: campaign.id
-      }, user?.id);
-      toast.success('Deliverable added!');
+  const handleDeliverableSave = async (data) => {
+    try {
+      if (editingDeliverable) {
+        await updateDeliverable(editingDeliverable.id, data, user?.id);
+        toast.success('Deliverable updated!');
+      } else {
+        await addDeliverable({
+          ...data,
+          campaignId: campaign.id
+        }, user?.id);
+        toast.success('Deliverable added!');
+      }
+      setIsAddDeliverableOpen(false);
+      setEditingDeliverable(null);
+    } catch (error) {
+      toast.error(editingDeliverable ? 'Failed to update deliverable' : 'Failed to add deliverable');
     }
-    setIsAddDeliverableOpen(false);
-    setEditingDeliverable(null);
   };
 
-  const handleCampaignUpdate = (data) => {
-    updateCampaign(campaign.id, data, user?.id);
-    toast.success('Campaign updated successfully!');
-    setIsEditCampaignOpen(false);
+  const handleCampaignUpdate = async (data) => {
+    try {
+      await updateCampaign(campaign.id, data, user?.id);
+      toast.success('Campaign updated successfully!');
+      setIsEditCampaignOpen(false);
+    } catch (error) {
+      toast.error('Failed to update campaign');
+    }
   };
 
   const handleCampaignDelete = async () => {

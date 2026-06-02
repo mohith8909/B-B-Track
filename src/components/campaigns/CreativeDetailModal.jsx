@@ -150,7 +150,8 @@ export function CreativeDetailModal({ isOpen, onClose, deliverable, campaign }) 
     try {
       await updateDeliverable(deliverable.id, { comments: updated }, user?.id);
     } catch (err) {
-      console.error(err);
+      console.error('Failed to update reaction:', err);
+      toast.error('Failed to update reaction');
     }
   };
 

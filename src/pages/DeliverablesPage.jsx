@@ -191,10 +191,14 @@ export default function DeliverablesPage() {
     }
   };
 
-  const handleDeliverableUpdate = (data) => {
-    updateDeliverable(editingDeliverable.id, data, user?.id);
-    setEditingDeliverable(null);
-    toast.success('Deliverable updated!');
+  const handleDeliverableUpdate = async (data) => {
+    try {
+      await updateDeliverable(editingDeliverable.id, data, user?.id);
+      setEditingDeliverable(null);
+      toast.success('Deliverable updated!');
+    } catch (error) {
+      toast.error('Failed to update deliverable');
+    }
   };
 
   const TableHeader = () => (
