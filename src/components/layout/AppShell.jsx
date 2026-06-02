@@ -23,7 +23,9 @@ export function AppShell() {
   useEffect(() => {
     const handleFocus = () => {
       if (isAuthenticated && user && !user.emailVerified) {
-        refreshAuth();
+        refreshAuth().catch(() => {
+          // Silent refresh on focus — user will retry manually if needed
+        });
       }
     };
 
@@ -70,15 +72,18 @@ export function AppShell() {
             <button 
               onClick={async () => {
                 setIsRefreshing(true);
-                await refreshAuth();
-                setIsRefreshing(false);
-                
-                // Use getState to get the latest value from the store
-                const updatedUser = useAuthStore.getState().user;
-                if (updatedUser?.emailVerified) {
-                  toast.success('Email verified successfully');
-                } else {
-                  toast.error('Verification pending. Please check your email.');
+                try {
+                  await refreshAuth();
+                  const updatedUser = useAuthStore.getState().user;
+                  if (updatedUser?.emailVerified) {
+                    toast.success('Email verified successfully');
+                  } else {
+                    toast.error('Verification pending. Please check your email.');
+                  }
+                } catch (error) {
+                  toast.error('Failed to check verification status. Please try again.');
+                } finally {
+                  setIsRefreshing(false);
                 }
               }}
               disabled={isRefreshing}
@@ -92,8 +97,12 @@ export function AppShell() {
             </button>
             <button 
               onClick={async () => {
-                await resendVerification();
-                toast.success('Verification email resent');
+                try {
+                  await resendVerification();
+                  toast.success('Verification email resent');
+                } catch (error) {
+                  toast.error('Failed to resend verification email. Please try again.');
+                }
               }}
               className="text-[13px] font-medium text-indigo-500 hover:text-indigo-600 transition-colors"
             >

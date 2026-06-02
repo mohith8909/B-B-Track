@@ -174,13 +174,20 @@ export const useAuthStore = create((set, get) => ({
   },
 
   resendVerification: async () => {
-    if (auth.currentUser) {
+    if (!auth.currentUser) {
+      throw new Error('No authenticated user found. Please log in again.');
+    }
+    try {
       await sendEmailVerification(auth.currentUser);
+    } catch (error) {
+      console.error('Failed to send verification email:', error);
+      throw error;
     }
   },
 
   refreshAuth: async () => {
-    if (auth.currentUser) {
+    if (!auth.currentUser) return;
+    try {
       await auth.currentUser.reload();
       const firebaseUser = auth.currentUser;
       const userDoc = await getDoc(doc(db, 'users', firebaseUser.uid));
@@ -193,6 +200,9 @@ export const useAuthStore = create((set, get) => ({
           }
         });
       }
+    } catch (error) {
+      console.error('Failed to refresh auth state:', error);
+      throw error;
     }
   },
 
@@ -210,6 +220,7 @@ export const useAuthStore = create((set, get) => ({
       set({ users: usersList });
     } catch (error) {
       console.error("Error fetching all users:", error);
+      throw error;
     }
   },
   

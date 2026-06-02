@@ -240,10 +240,14 @@ export default function CampaignsPage() {
                        <div className="flex items-center gap-1.5 opacity-60 group-hover:opacity-100 transition-opacity">
                           <button 
                              onClick={async () => {
-                               await duplicateCampaign(c.id, user?.id);
-                               toast.success('Initiative duplicated', {
-                                 style: { borderRadius: '1.5rem', background: '#0f172a', color: '#fff', fontWeight: 'bold' }
-                               });
+                               try {
+                                 await duplicateCampaign(c.id, user?.id);
+                                 toast.success('Initiative duplicated', {
+                                   style: { borderRadius: '1.5rem', background: '#0f172a', color: '#fff', fontWeight: 'bold' }
+                                 });
+                               } catch (error) {
+                                 toast.error('Failed to duplicate campaign');
+                               }
                              }}
                              className="p-2 text-slate-400 hover:text-white hover:bg-white/10 rounded-lg transition-all"
                              title="Duplicate"
@@ -355,10 +359,14 @@ export default function CampaignsPage() {
                                 onClick={async (e) => {
                                   e.preventDefault();
                                   e.stopPropagation();
-                                  await duplicateCampaign(c.id, user?.id);
-                                  toast.success('Initiative duplicated', {
-                                    style: { borderRadius: '1.5rem', background: isDarkMode ? '#0f172a' : '#fff', color: isDarkMode ? '#fff' : '#000', fontWeight: 'bold' }
-                                  });
+                                  try {
+                                    await duplicateCampaign(c.id, user?.id);
+                                    toast.success('Initiative duplicated', {
+                                      style: { borderRadius: '1.5rem', background: isDarkMode ? '#0f172a' : '#fff', color: isDarkMode ? '#fff' : '#000', fontWeight: 'bold' }
+                                    });
+                                  } catch (error) {
+                                    toast.error('Failed to duplicate campaign');
+                                  }
                                 }}
                                 className="p-2 text-app-muted hover:text-indigo-500 hover:bg-indigo-500/10 rounded-lg transition-all"
                                 title="Duplicate"

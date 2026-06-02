@@ -35,7 +35,9 @@ export default function TeamPage() {
   const [viewMode, setViewMode] = useState('grid'); // 'grid' | 'heatmap'
 
   useEffect(() => {
-    getAllUsers();
+    getAllUsers().catch(() => {
+      // Error already logged in store; UI gracefully shows empty roster
+    });
     initDeliverables();
   }, [getAllUsers, initDeliverables]);
 

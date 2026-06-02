@@ -21,9 +21,20 @@ async function testConnection() {
       await getDocFromServer(doc(db, 'test', 'connection'));
       console.log('Firebase connection established');
     } catch (error) {
-      // Ignore "not found" errors, only care about connectivity
-      if (error instanceof Error && (error.message.includes('the client is offline') || error.message.includes('offline'))) {
-        console.warn("Firestore appears to be offline. Data may be stale.");
+      if (error instanceof Error) {
+        if (error.message.includes('the client is offline') || error.message.includes('offline')) {
+          console.warn("Firestore appears to be offline. Data may be stale.");
+        } else if (error.message.includes('not-found') || error.message.includes('No document to update')) {
+          // Test document doesn't exist — connection works fine
+          console.log('Firebase connection established');
+        } else if (error.message.includes('permission-denied') || error.message.includes('PERMISSION_DENIED')) {
+          // Permission denied means connectivity is fine, just auth/rules restrict access
+          console.log('Firebase connection established (permission check passed)');
+        } else {
+          console.error('Firebase connection test failed:', error.message);
+        }
+      } else {
+        console.error('Firebase connection test failed with unknown error:', error);
       }
     }
   }, 1000);
