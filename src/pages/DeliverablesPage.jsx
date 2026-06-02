@@ -22,6 +22,7 @@ import { CHANNELS, CHANNEL_CONFIG, STATUS_CONFIG, PRIORITIES, PRIORITY_CONFIG } 
 import { formatDate, calculateDays } from '@/lib/dateUtils';
 import { cn } from '@/lib/utils';
 import toast from 'react-hot-toast';
+import { filterByMetricCategory, filterDeleted } from '@/lib/filterUtils';
 
 export default function DeliverablesPage() {
   const { deliverables, deleteDeliverable, updateDeliverable } = useDeliverableStore();
@@ -46,14 +47,7 @@ export default function DeliverablesPage() {
   const [metricFilter, setMetricFilter] = useState('all'); // all, audit, approved, risk
 
   const filteredDeliverables = useMemo(() => {
-    let result = deliverables.filter(d => {
-      if (d.deleted) return false;
-
-      // Telemetry Quick Metric Filters
-      if (metricFilter === 'audit' && !(d.status === 'draft' || d.status === 'in_progress' || d.status === 'review' || d.status === 'pending_approval')) return false;
-      if (metricFilter === 'approved' && !(d.status === 'approved' || d.status === 'completed' || d.status === 'live' || d.status === 'active')) return false;
-      if (metricFilter === 'risk' && !(d.status === 'on_hold' || d.status === 'cancelled' || d.creativeStatus === 'rejected')) return false;
-
+    let result = filterByMetricCategory(filterDeleted(deliverables), metricFilter).filter(d => {
       const matchesSearch = d.title.toLowerCase().includes(searchQuery.toLowerCase());
       const matchesChannel = channelFilters.length === 0 || channelFilters.includes(d.channel);
       const matchesStatus = statusFilters.length === 0 || statusFilters.includes(d.status);

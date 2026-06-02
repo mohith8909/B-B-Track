@@ -10,6 +10,7 @@ import toast from 'react-hot-toast';
 import { CheckCircle2, Zap } from 'lucide-react';
 import { motion } from 'motion/react';
 import { cn } from '@/lib/utils';
+import { staggerContainer, fadeInUp } from '@/lib/animationVariants';
 
 export default function RegisterPage() {
   const navigate = useNavigate();
@@ -56,20 +57,8 @@ export default function RegisterPage() {
 
   const strength = getPasswordStrength();
 
-  const containerVariants = {
-    hidden: { opacity: 0 },
-    show: {
-      opacity: 1,
-      transition: {
-        staggerChildren: 0.1
-      }
-    }
-  };
-
-  const itemVariants = {
-    hidden: { opacity: 0, y: 10 },
-    show: { opacity: 1, y: 0 }
-  };
+  const containerVariants = staggerContainer;
+  const itemVariants = fadeInUp;
 
   return (
     <div className="min-h-screen flex font-sans bg-white">

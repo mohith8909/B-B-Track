@@ -14,6 +14,7 @@ import { Avatar } from '@/components/ui/Avatar';
 import { useUIStore } from '@/store/uiStore';
 import { toast } from 'react-hot-toast';
 import { cn } from '@/lib/utils';
+import { staggerContainer, fadeInY20 } from '@/lib/animationVariants';
 
 const TABS = [
   { id: 'profile', label: 'Identity', icon: User },
@@ -59,20 +60,8 @@ export default function SettingsPage() {
     }
   };
 
-  const containerVariants = {
-    hidden: { opacity: 0 },
-    visible: {
-      opacity: 1,
-      transition: {
-        staggerChildren: 0.1
-      }
-    }
-  };
-
-  const itemVariants = {
-    hidden: { opacity: 0, y: 20 },
-    visible: { opacity: 1, y: 0 }
-  };
+  const containerVariants = staggerContainer;
+  const itemVariants = fadeInY20;
 
   return (
     <div className="max-w-6xl mx-auto py-10 px-6 sm:px-10 space-y-12">

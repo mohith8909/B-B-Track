@@ -11,14 +11,15 @@ import { exportToExcel } from '@/lib/exportUtils';
 import { motion } from 'motion/react';
 import { cn } from '@/lib/utils';
 import toast from 'react-hot-toast';
+import { filterDeleted } from '@/lib/filterUtils';
 
 export default function ReportsPage() {
   const { deliverables } = useDeliverableStore();
   const { campaigns } = useCampaignStore();
   const { isDarkMode } = useUIStore();
 
-  const totalCampaigns = campaigns.filter(c => !c.deleted).length;
-  const activeDeliverables = deliverables.filter(d => !d.deleted);
+  const totalCampaigns = filterDeleted(campaigns).length;
+  const activeDeliverables = filterDeleted(deliverables);
   const totalDeliverables = activeDeliverables.length;
   const completedDeliverables = activeDeliverables.filter(d => d.status === 'completed').length;
   const completionRate = totalDeliverables > 0 ? Math.round((completedDeliverables / totalDeliverables) * 100) : 0;
@@ -52,7 +53,7 @@ export default function ReportsPage() {
       { Metric: 'Upcoming Deadlines', Value: upcomingDeadlines },
     ];
 
-    const campaignDetails = campaigns.filter(c => !c.deleted).map(c => ({
+    const campaignDetails = filterDeleted(campaigns).map(c => ({
       Name: c.name,
       Client: c.client,
       Status: c.status,

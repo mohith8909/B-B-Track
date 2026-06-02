@@ -28,8 +28,8 @@ import { ChannelIcon, Avatar } from '@/components/ui/Avatar';
 import { CHANNEL_CONFIG } from '@/lib/constants';
 import { formatDate, calculateDays } from '@/lib/dateUtils';
 import { useState, useMemo, useEffect } from 'react';
-import toast from 'react-hot-toast';
 import { cn } from '@/lib/utils';
+import { styledToast } from '@/lib/toastUtils';
 import { motion, AnimatePresence, LayoutGroup } from 'motion/react';
 import { useUIStore } from '@/store/uiStore';
 
@@ -88,17 +88,10 @@ export default function ApprovalsPage() {
     }
 
     updateDeliverable(selectedDeliverable.id, update, user?.id);
-    toast.success(isCurrentlyApproved ? `Approval Revoked` : `Asset ${type === 'legal' ? 'Verified' : 'Passed'}`, {
-      icon: <ThumbsUp className="text-emerald-400" size={18} />,
-      style: { 
-        borderRadius: '1.5rem', 
-        background: isDarkMode ? '#0f172a' : '#fff', 
-        color: isDarkMode ? '#fff' : '#0f172a', 
-        fontWeight: 'bold', 
-        border: isDarkMode ? '1px solid rgba(255,255,255,0.1)' : '1px solid rgba(0,0,0,0.05)', 
-        padding: '1rem 1.5rem' 
-      }
-    });
+    styledToast.success(
+      isCurrentlyApproved ? `Approval Revoked` : `Asset ${type === 'legal' ? 'Verified' : 'Passed'}`,
+      { isDarkMode, icon: <ThumbsUp className="text-emerald-400" size={18} /> }
+    );
   };
 
   const handleReject = (type) => {
@@ -116,17 +109,10 @@ export default function ApprovalsPage() {
     update.status = isCurrentlyRejected ? 'in_review' : 'pending_approval';
 
     updateDeliverable(selectedDeliverable.id, update, user?.id);
-    toast.error(isCurrentlyRejected ? `Rejection Revoked` : `Asset Flagged: ${type === 'legal' ? 'Legal' : 'Creative'}`, {
-      icon: <ThumbsDown className="text-rose-500" size={18} />,
-      style: { 
-        borderRadius: '1.5rem', 
-        background: isDarkMode ? '#0f172a' : '#fff', 
-        color: isDarkMode ? '#fff' : '#0f172a', 
-        fontWeight: 'bold', 
-        border: isDarkMode ? '1px solid rgba(255,255,255,0.1)' : '1px solid rgba(0,0,0,0.05)', 
-        padding: '1rem 1.5rem' 
-      }
-    });
+    styledToast.error(
+      isCurrentlyRejected ? `Rejection Revoked` : `Asset Flagged: ${type === 'legal' ? 'Legal' : 'Creative'}`,
+      { isDarkMode, icon: <ThumbsDown className="text-rose-500" size={18} /> }
+    );
   };
 
   const AuditButton = ({ label, type, status, onApprove, onReject }) => (

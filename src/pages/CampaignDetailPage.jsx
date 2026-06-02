@@ -12,7 +12,7 @@ import {
   Lock, RefreshCcw, ShieldAlert, Fingerprint, History, Filter, Search, Zap, List, Target
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
-import { differenceInDays, addDays, startOfDay, endOfDay, isWithinInterval, parseISO, format, isToday, isYesterday, isSameDay, isValid } from 'date-fns';
+import { differenceInDays, addDays, startOfDay, endOfDay, isWithinInterval, parseISO, format, isSameDay, isValid } from 'date-fns';
 import { Button } from '@/components/ui/Button';
 import { Modal, Drawer } from '@/components/ui/Modal';
 import ManualDeliverableForm from '@/components/channels/ManualDeliverableForm';
@@ -25,6 +25,8 @@ import { CURRENCY_FORMATTER, STATUS_CONFIG, CHANNEL_CONFIG, CHANNELS, PRIORITIES
 import { formatDate, formatRelative, calculateDays } from '@/lib/dateUtils';
 import { cn } from '@/lib/utils';
 import toast from 'react-hot-toast';
+import { filterActivities, groupActivitiesByDate } from '@/lib/activityUtils';
+import { filterByMetricCategory } from '@/lib/filterUtils';
 
 export default function CampaignDetailPage() {
   const { id } = useParams();
@@ -67,16 +69,7 @@ export default function CampaignDetailPage() {
   const campaignDeliverables = useMemo(() => deliverables.filter(d => d.campaignId === id && !d.deleted), [deliverables, id]);
   
   const filteredAssets = useMemo(() => {
-    let filtered = [...campaignDeliverables];
-
-    // Selected Telemetry Metric Quick Filters
-    if (selectedMetricFilter === 'audit') {
-      filtered = filtered.filter(d => d.status === 'draft' || d.status === 'in_progress' || d.status === 'review' || d.status === 'pending_approval');
-    } else if (selectedMetricFilter === 'approved') {
-      filtered = filtered.filter(d => d.status === 'completed' || d.status === 'approved' || d.status === 'live' || d.status === 'active');
-    } else if (selectedMetricFilter === 'risk') {
-      filtered = filtered.filter(d => d.status === 'on_hold' || d.status === 'cancelled' || d.creativeStatus === 'rejected');
-    }
+    let filtered = filterByMetricCategory([...campaignDeliverables], selectedMetricFilter);
 
     // Search
     if (assetSearch) {
@@ -127,53 +120,14 @@ export default function CampaignDetailPage() {
   }, [filteredAssets, groupBy]);
 
   const filteredActivities = useMemo(() => {
-    let filtered = activities.filter(a => a.campaignId === id);
-    
-    if (activityTypeFilter !== 'all') {
-      filtered = filtered.filter(a => a.type === activityTypeFilter);
-    }
-    
-    if (activitySearch) {
-      const q = activitySearch.toLowerCase();
-      filtered = filtered.filter(a => a.content.toLowerCase().includes(q));
-    }
-    
-    return filtered;
+    const campaignActivitiesAll = activities.filter(a => a.campaignId === id);
+    return filterActivities(campaignActivitiesAll, { typeFilter: activityTypeFilter, search: activitySearch });
   }, [activities, id, activityTypeFilter, activitySearch]);
 
-  const groupedActivities = useMemo(() => {
-    const groups = [];
-    filteredActivities.forEach(act => {
-      let date = act.timestamp;
-      
-      // Standardize date using the same logic as our utils
-      if (act.timestamp && typeof act.timestamp.toDate === 'function') {
-        date = act.timestamp.toDate();
-      } else if (act.timestamp && typeof act.timestamp.seconds === 'number') {
-        date = new Date(act.timestamp.seconds * 1000 + (act.timestamp.nanoseconds || 0) / 1000000);
-      } else if (typeof act.timestamp === 'string') {
-        try {
-          date = parseISO(act.timestamp);
-        } catch (e) {
-          date = null;
-        }
-      }
-
-      if (!date || !isValid(date)) return;
-      
-      let label = format(date, 'MMMM d, yyyy');
-      if (isToday(date)) label = 'Today';
-      else if (isYesterday(date)) label = 'Yesterday';
-      
-      let group = groups.find(g => g.label === label);
-      if (!group) {
-        group = { label, activities: [] };
-        groups.push(group);
-      }
-      group.activities.push(act);
-    });
-    return groups;
-  }, [filteredActivities]);
+  const groupedActivities = useMemo(
+    () => groupActivitiesByDate(filteredActivities),
+    [filteredActivities]
+  );
 
   const campaignActivities = filteredActivities;
 

@@ -64,6 +64,7 @@ import { Avatar, ChannelIcon } from '@/components/ui/Avatar';
 import { STATUS_CONFIG, CHANNEL_CONFIG, PRIORITY_CONFIG } from '@/lib/constants';
 import { safeParseDate } from '@/lib/dateUtils';
 import { useUIStore } from '@/store/uiStore';
+import { filterDeleted } from '@/lib/filterUtils';
 
 export default function CalendarPage() {
   const navigate = useNavigate();
@@ -125,8 +126,7 @@ export default function CalendarPage() {
   };
 
   const filteredDeliverables = useMemo(() => {
-    return deliverables.filter(d => {
-      if (d.deleted) return false;
+    return filterDeleted(deliverables).filter(d => {
       const matchesSearch = d.title.toLowerCase().includes(searchQuery.toLowerCase());
       const matchesStatus = filterType === 'all' || d.status === filterType;
       return matchesSearch && matchesStatus;

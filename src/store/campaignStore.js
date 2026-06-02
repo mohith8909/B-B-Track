@@ -2,17 +2,14 @@ import { create } from 'zustand';
 import { 
   collection, 
   onSnapshot, 
-  addDoc, 
   updateDoc, 
   doc, 
   query, 
-  where,
   setDoc,
-  serverTimestamp,
   orderBy,
-  limit
 } from 'firebase/firestore';
 import { db, handleFirestoreError, OperationType } from '../lib/firebase';
+import { generateId, logActivity } from '../lib/storeUtils';
 
 export const useCampaignStore = create((set, get) => ({
   campaigns: [],
@@ -41,7 +38,7 @@ export const useCampaignStore = create((set, get) => ({
   },
   
   addCampaign: async (campaign, actorId) => {
-    const campaignId = Math.random().toString(36).substr(2, 9);
+    const campaignId = generateId();
     const now = new Date().toISOString();
     const newCampaign = {
       ...campaign,
@@ -55,15 +52,10 @@ export const useCampaignStore = create((set, get) => ({
 
     try {
       await setDoc(doc(db, 'campaigns', campaignId), newCampaign);
-      
-      // Log activity
-      const activityId = Math.random().toString(36).substr(2, 9);
-      await setDoc(doc(db, 'activities', activityId), {
-        id: activityId,
+      await logActivity({
         type: 'create',
-        campaignId: campaignId,
+        campaignId,
         actorId: actorId || 'System',
-        timestamp: serverTimestamp(),
         content: `Campaign "${campaign.name}" initialized.`
       });
 
@@ -83,13 +75,10 @@ export const useCampaignStore = create((set, get) => ({
       });
 
       if (updates.status) {
-        const activityId = Math.random().toString(36).substr(2, 9);
-        await setDoc(doc(db, 'activities', activityId), {
-          id: activityId,
+        await logActivity({
           type: 'status_change',
           campaignId: id,
           actorId: actorId || 'System',
-          timestamp: serverTimestamp(),
           content: `Campaign status updated to ${updates.status.replace('_', ' ')}`
         });
       }
@@ -109,13 +98,10 @@ export const useCampaignStore = create((set, get) => ({
         deletedAt: new Date().toISOString()
       });
 
-      const activityId = Math.random().toString(36).substr(2, 9);
-      await setDoc(doc(db, 'activities', activityId), {
-        id: activityId,
+      await logActivity({
         type: 'delete',
         campaignId: id,
         actorId: actorId || 'System',
-        timestamp: serverTimestamp(),
         content: `Campaign "${campaign.name}" archived.`
       });
     } catch (error) {
@@ -126,7 +112,7 @@ export const useCampaignStore = create((set, get) => ({
   duplicateCampaign: async (id, actorId) => {
     const original = get().campaigns.find(c => c.id === id);
     if (original) {
-      const newId = Math.random().toString(36).substr(2, 9);
+      const newId = generateId();
       const copy = {
         ...original,
         id: newId,
@@ -138,14 +124,10 @@ export const useCampaignStore = create((set, get) => ({
       
       try {
         await setDoc(doc(db, 'campaigns', newId), copy);
-        
-        const activityId = Math.random().toString(36).substr(2, 9);
-        await setDoc(doc(db, 'activities', activityId), {
-          id: activityId,
+        await logActivity({
           type: 'create',
           campaignId: newId,
           actorId: actorId || 'System',
-          timestamp: serverTimestamp(),
           content: `Campaign "${copy.name}" created (duplicated from ${original.name}).`
         });
       } catch (error) {

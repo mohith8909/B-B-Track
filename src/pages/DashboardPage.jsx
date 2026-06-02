@@ -17,6 +17,8 @@ import { motion } from 'motion/react';
 import { cn } from '@/lib/utils';
 import Interactive3DOrb from '@/components/dashboard/Interactive3DOrb';
 import BudgetForecaster from '@/components/dashboard/BudgetForecaster';
+import { filterDeleted } from '@/lib/filterUtils';
+import { staggerContainer, fadeInUp } from '@/lib/animationVariants';
 
 export default function DashboardPage() {
   const { user, users } = useAuthStore();
@@ -29,10 +31,10 @@ export default function DashboardPage() {
   const sevenDaysAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
 
   // Stats Logic
-  const allCampaigns = campaigns.filter(c => !c.deleted);
+  const allCampaigns = filterDeleted(campaigns);
   const activeCampaignsCount = allCampaigns.filter(c => c.status === 'active').length;
   
-  const allDeliverables = deliverables.filter(d => !d.deleted);
+  const allDeliverables = filterDeleted(deliverables);
   const totalDeliverablesCount = allDeliverables.length;
   const completedDeliverables = allDeliverables.filter(d => d.status === 'completed');
   const completionRate = totalDeliverablesCount > 0 ? Math.round((completedDeliverables.length / totalDeliverablesCount) * 100) : 0;
@@ -75,18 +77,8 @@ export default function DashboardPage() {
     },
   ];
 
-  const containerVariants = {
-    hidden: { opacity: 0 },
-    visible: {
-      opacity: 1,
-      transition: { staggerChildren: 0.05 }
-    }
-  };
-
-  const itemVariants = {
-    hidden: { opacity: 0, y: 10 },
-    visible: { opacity: 1, y: 0 }
-  };
+  const containerVariants = staggerContainer;
+  const itemVariants = fadeInUp;
 
   const getGreeting = () => {
     const hour = now.getHours();
