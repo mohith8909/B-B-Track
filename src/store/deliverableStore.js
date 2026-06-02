@@ -53,7 +53,7 @@ export const useDeliverableStore = create((set, get) => ({
   },
   
   addDeliverable: async (deliverable, actorId) => {
-    const id = Math.random().toString(36).substr(2, 9);
+    const id = crypto.randomUUID().replace(/-/g, '').slice(0, 12);
     const newDeliverable = {
       ...deliverable,
       id,
@@ -62,7 +62,7 @@ export const useDeliverableStore = create((set, get) => ({
       deleted: false,
     };
 
-    const activityId = Math.random().toString(36).substr(2, 9);
+    const activityId = crypto.randomUUID().replace(/-/g, '').slice(0, 12);
     const activity = {
       id: activityId,
       type: 'create',
@@ -94,7 +94,7 @@ export const useDeliverableStore = create((set, get) => ({
       });
 
       if (updates.status && updates.status !== existing.status) {
-        const activityId = Math.random().toString(36).substr(2, 9);
+        const activityId = crypto.randomUUID().replace(/-/g, '').slice(0, 12);
         await setDoc(doc(db, 'activities', activityId), {
           id: activityId,
           type: 'status_change',
@@ -123,7 +123,7 @@ export const useDeliverableStore = create((set, get) => ({
         deletedAt: new Date().toISOString()
       });
 
-      const activityId = Math.random().toString(36).substr(2, 9);
+      const activityId = crypto.randomUUID().replace(/-/g, '').slice(0, 12);
       await setDoc(doc(db, 'activities', activityId), {
         id: activityId,
         type: 'delete',
@@ -139,7 +139,7 @@ export const useDeliverableStore = create((set, get) => ({
   },
 
   addComment: async (deliverableId, comment, actorId) => {
-    const activityId = Math.random().toString(36).substr(2, 9);
+    const activityId = crypto.randomUUID().replace(/-/g, '').slice(0, 12);
     const activity = {
       id: activityId,
       type: 'comment',

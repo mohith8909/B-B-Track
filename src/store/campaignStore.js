@@ -41,7 +41,7 @@ export const useCampaignStore = create((set, get) => ({
   },
   
   addCampaign: async (campaign, actorId) => {
-    const campaignId = Math.random().toString(36).substr(2, 9);
+    const campaignId = crypto.randomUUID().replace(/-/g, '').slice(0, 12);
     const now = new Date().toISOString();
     const newCampaign = {
       ...campaign,
@@ -57,7 +57,7 @@ export const useCampaignStore = create((set, get) => ({
       await setDoc(doc(db, 'campaigns', campaignId), newCampaign);
       
       // Log activity
-      const activityId = Math.random().toString(36).substr(2, 9);
+      const activityId = crypto.randomUUID().replace(/-/g, '').slice(0, 12);
       await setDoc(doc(db, 'activities', activityId), {
         id: activityId,
         type: 'create',
@@ -83,7 +83,7 @@ export const useCampaignStore = create((set, get) => ({
       });
 
       if (updates.status) {
-        const activityId = Math.random().toString(36).substr(2, 9);
+        const activityId = crypto.randomUUID().replace(/-/g, '').slice(0, 12);
         await setDoc(doc(db, 'activities', activityId), {
           id: activityId,
           type: 'status_change',
@@ -109,7 +109,7 @@ export const useCampaignStore = create((set, get) => ({
         deletedAt: new Date().toISOString()
       });
 
-      const activityId = Math.random().toString(36).substr(2, 9);
+      const activityId = crypto.randomUUID().replace(/-/g, '').slice(0, 12);
       await setDoc(doc(db, 'activities', activityId), {
         id: activityId,
         type: 'delete',
@@ -126,7 +126,7 @@ export const useCampaignStore = create((set, get) => ({
   duplicateCampaign: async (id, actorId) => {
     const original = get().campaigns.find(c => c.id === id);
     if (original) {
-      const newId = Math.random().toString(36).substr(2, 9);
+      const newId = crypto.randomUUID().replace(/-/g, '').slice(0, 12);
       const copy = {
         ...original,
         id: newId,
@@ -139,7 +139,7 @@ export const useCampaignStore = create((set, get) => ({
       try {
         await setDoc(doc(db, 'campaigns', newId), copy);
         
-        const activityId = Math.random().toString(36).substr(2, 9);
+        const activityId = crypto.randomUUID().replace(/-/g, '').slice(0, 12);
         await setDoc(doc(db, 'activities', activityId), {
           id: activityId,
           type: 'create',

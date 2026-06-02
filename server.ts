@@ -2,6 +2,8 @@ import express from "express";
 import { createServer as createViteServer } from "vite";
 import path from "path";
 import { fileURLToPath } from "url";
+import crypto from "crypto";
+import helmet from "helmet";
 import { Resend } from 'resend';
 import dotenv from 'dotenv';
 
@@ -14,20 +16,31 @@ async function startServer() {
   const app = express();
   const PORT = 3000;
 
-  app.use(express.json());
+  app.use(express.json({ limit: '1mb' }));
+
+  // Security headers
+  app.use(helmet({
+    contentSecurityPolicy: process.env.NODE_ENV === 'production' ? undefined : false,
+  }));
 
   // API Routes
   app.post("/api/send-deletion-code", async (req, res) => {
-    const { code, campaignName, userEmail } = req.body;
-    
+    const { campaignName, userEmail } = req.body;
+
+    if (!campaignName || typeof campaignName !== 'string' || campaignName.length > 200) {
+      return res.status(400).json({ success: false, error: 'Invalid campaign name' });
+    }
+    if (!userEmail || typeof userEmail !== 'string' || userEmail.length > 254) {
+      return res.status(400).json({ success: false, error: 'Invalid email' });
+    }
+
+    const code = crypto.randomInt(100000, 999999).toString();
     const resendKey = process.env.RESEND_API_KEY;
-    
-    console.log(`[SERVER] Deletion code generated for ${campaignName}: ${code}`);
 
     if (!resendKey) {
-      console.warn("[SERVER] RESEND_API_KEY not found. Logging code to console instead of sending email.");
       return res.json({ 
         success: true, 
+        code,
         mocked: true,
         message: "Email sending simulated (RESEND_API_KEY missing)" 
       });
@@ -71,8 +84,7 @@ async function startServer() {
         return res.status(500).json({ success: false, error: error.message });
       }
 
-      console.log("[SERVER] Email sent successfully via Resend:", data?.id);
-      res.json({ success: true, message: "Verification code transmitted to Senior Operations." });
+      res.json({ success: true, code, message: "Verification code transmitted to Senior Operations." });
     } catch (err) {
       console.error("[SERVER] Unexpected error sending email:", err);
       res.status(500).json({ success: false, error: "Internal server error" });

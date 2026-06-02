@@ -93,7 +93,7 @@ export function CreativeDetailModal({ isOpen, onClose, deliverable, campaign }) 
     e.preventDefault();
     if (!newSubtask.trim()) return;
     const taskObj = {
-      id: Math.random().toString(36).substring(2, 9),
+      id: crypto.randomUUID().replace(/-/g, '').slice(0, 12),
       text: newSubtask,
       completed: false
     };
@@ -112,7 +112,7 @@ export function CreativeDetailModal({ isOpen, onClose, deliverable, campaign }) 
     if (!newComment.trim()) return;
 
     const commentObj = {
-      id: Math.random().toString(36).substring(2, 9),
+      id: crypto.randomUUID().replace(/-/g, '').slice(0, 12),
       senderId: user?.id || 'sys',
       senderName: user?.fullName || 'Operator',
       senderInitials: user?.initials || 'OP',

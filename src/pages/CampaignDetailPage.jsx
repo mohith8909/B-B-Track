@@ -236,13 +236,10 @@ export default function CampaignDetailPage() {
     setDeletionFlow(prev => ({ ...prev, step: 'requesting' }));
     
     try {
-      const code = Math.floor(100000 + Math.random() * 900000).toString();
-      
       const response = await fetch('/api/send-deletion-code', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          code,
           campaignName: campaign?.name,
           userEmail: user?.email
         }),
@@ -250,17 +247,17 @@ export default function CampaignDetailPage() {
 
       const result = await response.json();
 
-      if (result.success) {
+      if (result.success && result.code) {
         setDeletionFlow(prev => ({ 
           ...prev, 
           step: 'verifying', 
-          actualCode: code,
+          actualCode: result.code,
           timer: 120, 
           error: null
         }));
         
         if (result.mocked) {
-          toast.success(`Demo Mode: Code logged to server console: ${code}`, {
+          toast.success('Demo Mode: Code returned from server (RESEND_API_KEY missing)', {
             duration: 8000,
             icon: '🔐'
           });

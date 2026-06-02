@@ -217,14 +217,20 @@ export const useAuthStore = create((set, get) => ({
     const userId = get().user?.id;
     if (!userId) return;
 
+    const ALLOWED_PROFILE_FIELDS = ['fullName', 'jobTitle', 'department', 'location', 'bio', 'initials'];
+    const sanitized = {};
+    for (const key of ALLOWED_PROFILE_FIELDS) {
+      if (key in updates) sanitized[key] = updates[key];
+    }
+
     try {
-      await updateDoc(doc(db, 'users', userId), updates);
+      await updateDoc(doc(db, 'users', userId), sanitized);
       set((state) => ({
-        user: { ...state.user, ...updates }
+        user: { ...state.user, ...sanitized }
       }));
       // Update in users list too if it's there
       set((state) => ({
-        users: state.users.map(u => u.id === userId ? { ...u, ...updates } : u)
+        users: state.users.map(u => u.id === userId ? { ...u, ...sanitized } : u)
       }));
     } catch (error) {
       console.error("Profile update error:", error);
