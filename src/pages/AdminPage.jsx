@@ -8,16 +8,22 @@ import {
 } from 'lucide-react';
 import { StatusPill } from '@/components/ui/Badge';
 import { Avatar } from '@/components/ui/Avatar';
-import { ACTIVITY_CONFIG } from '@/lib/constants';
+import { ACTIVITY_CONFIG, ROLES } from '@/lib/constants';
 import { formatRelative } from '@/lib/dateUtils';
 import { isToday, isYesterday, isValid, format, parseISO } from 'date-fns';
 import { motion, AnimatePresence } from 'motion/react';
 import { cn } from '@/lib/utils';
 import { collection, getCountFromServer, query, where, getDocs } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
+import { Navigate } from 'react-router-dom';
 
 export default function AdminPage() {
-  const { users, getAllUsers } = useAuthStore();
+  const { users, getAllUsers, user: currentUser } = useAuthStore();
+  
+  const isAdmin = currentUser?.role === ROLES.MASTER_ADMIN || currentUser?.role === ROLES.ADMIN;
+  if (!isAdmin) {
+    return <Navigate to="/dashboard" replace />;
+  }
   const { campaigns } = useCampaignStore();
   const { deliverables, activities } = useDeliverableStore();
   
