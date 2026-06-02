@@ -19,6 +19,7 @@ import { CURRENCY_FORMATTER, STATUSES } from '@/lib/constants';
 import { formatDate } from '@/lib/dateUtils';
 import { cn } from '@/lib/utils';
 import toast from 'react-hot-toast';
+import { styledToast } from '@/lib/toastUtils';
 
 export default function CampaignsPage() {
   const { user } = useAuthStore();
@@ -42,9 +43,7 @@ export default function CampaignsPage() {
   const handleDelete = async (id, name) => {
     try {
       await deleteCampaign(id, user?.id);
-      toast.success(`"${name}" deleted successfully`, {
-        style: { borderRadius: '1.5rem', background: '#0f172a', color: '#fff', fontWeight: 'bold', border: '1px solid rgba(255,255,255,0.1)', padding: '1rem 1.5rem' }
-      });
+      styledToast.success(`"${name}" deleted successfully`, { isDarkMode });
     } catch (error) {
       toast.error('Failed to delete campaign. Check permissions.');
       console.error(error);

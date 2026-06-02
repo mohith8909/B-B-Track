@@ -10,9 +10,9 @@ import { StatusPill } from '@/components/ui/Badge';
 import { Avatar } from '@/components/ui/Avatar';
 import { ACTIVITY_CONFIG } from '@/lib/constants';
 import { formatRelative } from '@/lib/dateUtils';
-import { isToday, isYesterday, isValid, format, parseISO } from 'date-fns';
 import { motion, AnimatePresence } from 'motion/react';
 import { cn } from '@/lib/utils';
+import { filterActivities, groupActivitiesByDate } from '@/lib/activityUtils';
 import { collection, getCountFromServer, query, where, getDocs } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 
@@ -45,39 +45,13 @@ export default function AdminPage() {
   }, [users, campaigns, deliverables]);
 
   const filteredActivities = useMemo(() => {
-    let filtered = activities;
-    
-    if (activityTypeFilter !== 'all') {
-      filtered = filtered.filter(a => a.type === activityTypeFilter);
-    }
-    
-    if (activitySearch) {
-      const q = activitySearch.toLowerCase();
-      filtered = filtered.filter(a => a.content.toLowerCase().includes(q) || campaigns.find(c => c.id === a.campaignId)?.name.toLowerCase().includes(q));
-    }
-    
-    return filtered;
+    return filterActivities(activities, { typeFilter: activityTypeFilter, search: activitySearch, campaigns });
   }, [activities, activityTypeFilter, activitySearch, campaigns]);
 
-  const groupedActivities = useMemo(() => {
-    const groups = [];
-    filteredActivities.forEach(act => {
-      const date = act.timestamp?.toDate ? act.timestamp.toDate() : (typeof act.timestamp === 'string' ? parseISO(act.timestamp) : act.timestamp);
-      if (!isValid(date)) return;
-      
-      let label = format(date, 'MMMM d, yyyy');
-      if (isToday(date)) label = 'Today';
-      else if (isYesterday(date)) label = 'Yesterday';
-      
-      let group = groups.find(g => g.label === label);
-      if (!group) {
-        group = { label, activities: [] };
-        groups.push(group);
-      }
-      group.activities.push(act);
-    });
-    return groups;
-  }, [filteredActivities]);
+  const groupedActivities = useMemo(
+    () => groupActivitiesByDate(filteredActivities),
+    [filteredActivities]
+  );
 
   return (
     <div className="space-y-8 font-sans pb-12">

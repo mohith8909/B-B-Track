@@ -9,6 +9,7 @@ import toast from 'react-hot-toast';
 import { motion } from 'motion/react';
 import { useState } from 'react';
 import { Eye, EyeOff, AlertCircle, Zap } from 'lucide-react';
+import { staggerContainer, fadeInUp } from '@/lib/animationVariants';
 
 export default function LoginPage() {
   const navigate = useNavigate();
@@ -22,20 +23,8 @@ export default function LoginPage() {
     defaultValues: { email: '', password: '', rememberMe: false }
   });
 
-  const containerVariants = {
-    hidden: { opacity: 0 },
-    show: {
-      opacity: 1,
-      transition: {
-        staggerChildren: 0.1
-      }
-    }
-  };
-
-  const itemVariants = {
-    hidden: { opacity: 0, y: 10 },
-    show: { opacity: 1, y: 0 }
-  };
+  const containerVariants = staggerContainer;
+  const itemVariants = fadeInUp;
 
   const onSubmit = async (data) => {
     setLoginError(null);

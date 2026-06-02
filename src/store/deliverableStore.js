@@ -9,10 +9,10 @@ import {
   orderBy,
   limit,
   setDoc,
-  serverTimestamp
 } from 'firebase/firestore';
 import { ref, uploadBytes, getDownloadURL, deleteObject } from 'firebase/storage';
 import { db, storage, handleFirestoreError, OperationType } from '../lib/firebase';
+import { generateId, logActivity } from '../lib/storeUtils';
 
 export const useDeliverableStore = create((set, get) => ({
   deliverables: [],
@@ -53,7 +53,7 @@ export const useDeliverableStore = create((set, get) => ({
   },
   
   addDeliverable: async (deliverable, actorId) => {
-    const id = Math.random().toString(36).substr(2, 9);
+    const id = generateId();
     const newDeliverable = {
       ...deliverable,
       id,
@@ -62,20 +62,15 @@ export const useDeliverableStore = create((set, get) => ({
       deleted: false,
     };
 
-    const activityId = Math.random().toString(36).substr(2, 9);
-    const activity = {
-      id: activityId,
-      type: 'create',
-      deliverableId: id,
-      campaignId: deliverable.campaignId,
-      actorId: actorId || 'System',
-      timestamp: serverTimestamp(),
-      content: `Deliverable "${deliverable.title}" created.`
-    };
-
     try {
       await setDoc(doc(db, 'deliverables', id), newDeliverable);
-      await setDoc(doc(db, 'activities', activityId), activity);
+      await logActivity({
+        type: 'create',
+        deliverableId: id,
+        campaignId: deliverable.campaignId,
+        actorId: actorId || 'System',
+        content: `Deliverable "${deliverable.title}" created.`
+      });
       return newDeliverable;
     } catch (error) {
       handleFirestoreError(error, OperationType.WRITE, `deliverables/${id}`);
@@ -94,16 +89,13 @@ export const useDeliverableStore = create((set, get) => ({
       });
 
       if (updates.status && updates.status !== existing.status) {
-        const activityId = Math.random().toString(36).substr(2, 9);
-        await setDoc(doc(db, 'activities', activityId), {
-          id: activityId,
+        await logActivity({
           type: 'status_change',
           from: existing.status,
           to: updates.status,
           actorId: actorId || 'System',
           deliverableId: id,
           campaignId: existing.campaignId,
-          timestamp: serverTimestamp(),
           content: `Status of "${existing.title}" updated to ${updates.status.replace('_', ' ')}`
         });
       }
@@ -123,14 +115,11 @@ export const useDeliverableStore = create((set, get) => ({
         deletedAt: new Date().toISOString()
       });
 
-      const activityId = Math.random().toString(36).substr(2, 9);
-      await setDoc(doc(db, 'activities', activityId), {
-        id: activityId,
+      await logActivity({
         type: 'delete',
         deliverableId: id,
         campaignId: deliverable.campaignId,
         actorId: actorId || 'System',
-        timestamp: serverTimestamp(),
         content: `Deliverable "${deliverable.title}" removed.`
       });
     } catch (error) {
@@ -139,20 +128,15 @@ export const useDeliverableStore = create((set, get) => ({
   },
 
   addComment: async (deliverableId, comment, actorId) => {
-    const activityId = Math.random().toString(36).substr(2, 9);
-    const activity = {
-      id: activityId,
-      type: 'comment',
-      deliverableId,
-      content: comment,
-      actorId: actorId || 'System',
-      timestamp: serverTimestamp()
-    };
-    
     try {
-      await setDoc(doc(db, 'activities', activityId), activity);
+      await logActivity({
+        type: 'comment',
+        deliverableId,
+        content: comment,
+        actorId: actorId || 'System',
+      });
     } catch (error) {
-      handleFirestoreError(error, OperationType.CREATE, `activities/${activityId}`);
+      handleFirestoreError(error, OperationType.CREATE, `activities/comment`);
     }
   },
 
