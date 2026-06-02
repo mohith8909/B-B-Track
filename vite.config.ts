@@ -1,3 +1,4 @@
+/// <reference types="vitest" />
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import path from 'path';
@@ -19,6 +20,11 @@ export default defineConfig(({mode}) => {
       port: 3000,
       host: '0.0.0.0',
       hmr: process.env.DISABLE_HMR !== 'true',
+    },
+    test: {
+      globals: true,
+      environment: 'node',
+      include: ['src/**/*.test.{js,ts,jsx,tsx}'],
     },
   };
 });
